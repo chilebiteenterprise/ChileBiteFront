@@ -1,111 +1,140 @@
 import React from "react";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { UtensilsCrossed, Store, ArrowRight } from "lucide-react";
+import {
+  CaptiveScrollSection,
+  EASE_OUT_STRONG,
+  SpotlightCard,
+  TextReveal,
+} from "@/components/ui/aceternity-effects";
 
 export const ValuePropsSection: React.FC = () => {
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.2,
-      },
-    },
-  };
-
-  const cardVariants = {
-    hidden: { opacity: 0, y: 40, scale: 0.96 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      scale: 1,
-      transition: { duration: 0.8, ease: [0.16, 1, 0.3, 1] },
-    },
-  };
+  const shouldReduceMotion = useReducedMotion();
 
   return (
-    <section className="py-24 px-4 bg-[#111317] text-white relative">
+    <CaptiveScrollSection overlapPrev={false}>
+      {/* Subtle Architectural Radial Dot Grid */}
+      <div
+        className="pointer-events-none absolute inset-0 opacity-[0.18]"
+        style={{
+          backgroundImage:
+            "radial-gradient(rgba(234, 190, 155, 0.45) 1px, transparent 1px)",
+          backgroundSize: "28px 28px",
+          maskImage:
+            "radial-gradient(ellipse 70% 60% at 50% 45%, #000 35%, transparent 100%)",
+          WebkitMaskImage:
+            "radial-gradient(ellipse 70% 60% at 50% 45%, #000 35%, transparent 100%)",
+        }}
+        aria-hidden="true"
+      />
+
       <div className="max-w-7xl mx-auto w-full relative z-10">
         {/* Section Header */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-80px" }}
-          transition={{ duration: 0.8, ease: "easeOut" }}
-          className="text-center mb-20"
-        >
-          <span className="text-[#c89a74] text-xs font-bold uppercase tracking-widest mb-3 block">
-            PILARES CHILEBITE
-          </span>
-          <h2 className="text-3xl md:text-5xl font-black text-white mb-6 tracking-tight">
-            ¿Qué te ofrecemos?
-          </h2>
-          <p className="text-lg md:text-xl text-zinc-400 max-w-2xl mx-auto font-medium leading-relaxed">
+        <div className="text-center mb-16 md:mb-20">
+          <TextReveal
+            text="¿Qué te"
+            highlightText="ofrecemos?"
+            className="text-4xl sm:text-5xl md:text-6xl mb-6"
+          />
+
+          <motion.p
+            initial={
+              shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 12 }
+            }
+            whileInView={
+              shouldReduceMotion ? { opacity: 1 } : { opacity: 1, y: 0 }
+            }
+            viewport={{ once: true, margin: "-70px" }}
+            transition={{
+              duration: 0.55,
+              delay: shouldReduceMotion ? 0 : 0.14,
+              ease: EASE_OUT_STRONG,
+            }}
+            className="text-lg md:text-2xl text-zinc-400 max-w-2xl mx-auto font-medium leading-relaxed tracking-[-0.01em]"
+          >
             Todo lo que necesitas para tu próxima aventura culinaria, en un solo
             lugar.
-          </p>
-        </motion.div>
+          </motion.p>
+        </div>
 
-        {/* Feature Cards Grid */}
-        <motion.div
-          variants={containerVariants}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, margin: "-80px" }}
-          className="grid md:grid-cols-2 gap-8 lg:gap-12"
-        >
+        {/* Bento Spotlight Cards Grid (Intacto como en la primera imagen) */}
+        <div className="grid md:grid-cols-2 gap-8 lg:gap-10">
           {/* Card 1: Aprende a Cocinar */}
-          <motion.a
+          <SpotlightCard
+            as="a"
             href="/recipes"
-            variants={cardVariants}
-            whileHover={{ y: -8, scale: 1.02 }}
-            transition={{ type: "spring", stiffness: 260, damping: 20 }}
-            className="group p-10 rounded-[2.5rem] bg-[#191c24] border border-zinc-800/80 hover:border-[#c89a74]/50 transition-all duration-300 block relative overflow-hidden"
+            spotlightColor="rgba(200, 154, 116, 0.18)"
+            borderGlowColor="rgba(234, 190, 155, 0.55)"
+            className="h-full p-9 md:p-12"
           >
-            <div className="w-16 h-16 rounded-2xl bg-[#c89a74]/15 border border-[#c89a74]/30 flex items-center justify-center mb-8 group-hover:scale-110 transition-transform duration-300">
-              <UtensilsCrossed className="w-8 h-8 text-[#c89a74]" />
+            <div
+              className="pointer-events-none absolute -top-24 -right-24 w-64 h-64 rounded-full bg-[#c89a74]/10 blur-3xl transition-opacity duration-500 group-hover:opacity-100 opacity-50"
+              aria-hidden="true"
+            />
+
+            <div className="flex flex-col h-full justify-between">
+              <div>
+                <div className="relative w-16 h-16 rounded-2xl bg-gradient-to-b from-[#c89a74]/25 to-[#c89a74]/10 border border-[#eabe9b]/30 shadow-[0_10px_30px_-5px_rgba(200,154,116,0.35),inset_0_1px_0_0_rgba(255,255,255,0.25)] flex items-center justify-center mb-9 transition-transform duration-250 ease-[cubic-bezier(0.23,1,0.32,1)] [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-105">
+                  <UtensilsCrossed className="w-7 h-7 text-[#eabe9b]" />
+                </div>
+
+                <div className="flex items-center justify-between gap-4 mb-5">
+                  <h3 className="text-2xl md:text-3xl font-bold text-white tracking-[-0.02em] transition-colors duration-200 group-hover:text-[#eabe9b]">
+                    Aprende a Cocinar
+                  </h3>
+                  <div className="w-11 h-11 rounded-full bg-white/[0.04] border border-white/10 flex items-center justify-center shrink-0 transition-[transform,background-color,border-color] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:bg-[#c89a74]/20 group-hover:border-[#c89a74]/40 [@media(hover:hover)_and_(pointer:fine)]:group-hover:translate-x-1">
+                    <ArrowRight className="w-5 h-5 text-[#eabe9b]" />
+                  </div>
+                </div>
+              </div>
+
+              <p className="text-zinc-300/90 leading-relaxed text-base md:text-lg font-normal">
+                Explora un catálogo extenso de recetas detalladas paso a paso.
+                Desde platos tradicionales chilenos hasta innovación
+                gastronómica, apoyado con nuestros videotutoriales exclusivos.
+              </p>
             </div>
+          </SpotlightCard>
 
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-2xl md:text-3xl font-bold text-white group-hover:text-[#c89a74] transition-colors">
-                Aprende a Cocinar
-              </h3>
-              <ArrowRight className="w-6 h-6 text-[#c89a74] group-hover:translate-x-2 transition-transform duration-300" />
-            </div>
-
-            <p className="text-zinc-300 leading-relaxed text-base md:text-lg">
-              Explora un catálogo extenso de recetas detalladas paso a paso.
-              Desde platos tradicionales chilenos hasta innovación gastronómica,
-              apoyado con nuestros videotutoriales exclusivos.
-            </p>
-          </motion.a>
-
-          {/* Card 2: Marketplace */}
-          <motion.a
+          {/* Card 2: Marketplace Barrial */}
+          <SpotlightCard
+            as="a"
             href="/marketplace"
-            variants={cardVariants}
-            whileHover={{ y: -8, scale: 1.02 }}
-            transition={{ type: "spring", stiffness: 260, damping: 20 }}
-            className="group p-10 rounded-[2.5rem] bg-[#191c24] border border-zinc-800/80 hover:border-emerald-500/50 transition-all duration-300 block relative overflow-hidden"
+            spotlightColor="rgba(16, 185, 129, 0.16)"
+            borderGlowColor="rgba(52, 211, 153, 0.55)"
+            className="h-full p-9 md:p-12"
           >
-            <div className="w-16 h-16 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center mb-8 group-hover:scale-110 transition-transform duration-300">
-              <Store className="w-8 h-8 text-emerald-400" />
-            </div>
+            <div
+              className="pointer-events-none absolute -top-24 -right-24 w-64 h-64 rounded-full bg-emerald-500/10 blur-3xl transition-opacity duration-500 group-hover:opacity-100 opacity-50"
+              aria-hidden="true"
+            />
 
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-2xl md:text-3xl font-bold text-white group-hover:text-emerald-400 transition-colors">
-                Marketplace Barrial
-              </h3>
-              <ArrowRight className="w-6 h-6 text-emerald-400 group-hover:translate-x-2 transition-transform duration-300" />
-            </div>
+            <div className="flex flex-col h-full justify-between">
+              <div>
+                <div className="relative w-16 h-16 rounded-2xl bg-gradient-to-b from-emerald-500/25 to-emerald-500/10 border border-emerald-400/30 shadow-[0_10px_30px_-5px_rgba(16,185,129,0.35),inset_0_1px_0_0_rgba(255,255,255,0.25)] flex items-center justify-center mb-9 transition-transform duration-250 ease-[cubic-bezier(0.23,1,0.32,1)] [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-105">
+                  <Store className="w-7 h-7 text-emerald-300" />
+                </div>
 
-            <p className="text-zinc-300 leading-relaxed text-base md:text-lg">
-              Ubica puestos de feria, verdulerías y caseros con productos frescos del día. Conoce ofertas semanales y pide directo a su WhatsApp.
-            </p>
-          </motion.a>
-        </motion.div>
+                <div className="flex items-center justify-between gap-4 mb-5">
+                  <h3 className="text-2xl md:text-3xl font-bold text-white tracking-[-0.02em] transition-colors duration-200 group-hover:text-emerald-300">
+                    Marketplace Barrial
+                  </h3>
+                  <div className="w-11 h-11 rounded-full bg-white/[0.04] border border-white/10 flex items-center justify-center shrink-0 transition-[transform,background-color,border-color] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:bg-emerald-500/20 group-hover:border-emerald-400/40 [@media(hover:hover)_and_(pointer:fine)]:group-hover:translate-x-1">
+                    <ArrowRight className="w-5 h-5 text-emerald-300" />
+                  </div>
+                </div>
+              </div>
+
+              <p className="text-zinc-300/90 leading-relaxed text-base md:text-lg font-normal">
+                Ubica puestos de feria, verdulerías y caseros con productos
+                frescos del día. Conoce ofertas semanales y pide directo a su
+                WhatsApp.
+              </p>
+            </div>
+          </SpotlightCard>
+        </div>
       </div>
-    </section>
+    </CaptiveScrollSection>
   );
 };
 
