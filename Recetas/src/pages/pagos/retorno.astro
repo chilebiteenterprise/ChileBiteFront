@@ -1,0 +1,52 @@
+---
+import "@/styles/global.css";
+import Navbar from "@/shared/layout/Navbar";
+import Footer from "@/shared/layout/Footer";
+import BaseHead from "@/shared/layout/BaseHead.astro";
+import PaymentReturnView from "@/features/payments/components/PaymentReturnView";
+
+export const prerender = false;
+
+let tokenWs = Astro.url.searchParams.get("token_ws") || "";
+let tbkToken = Astro.url.searchParams.get("TBK_TOKEN") || "";
+const planHint = Astro.url.searchParams.get("plan") || "";
+
+if (Astro.request.method === "POST") {
+  try {
+    const formData = await Astro.request.formData();
+    if (!tokenWs && formData.get("token_ws")) {
+      tokenWs = String(formData.get("token_ws"));
+    }
+    if (!tbkToken && formData.get("TBK_TOKEN")) {
+      tbkToken = String(formData.get("TBK_TOKEN"));
+    }
+  } catch {
+    // Fallback a query params si el body no es formData
+  }
+}
+---
+
+<html lang="es">
+  <head>
+    <BaseHead
+      robots="noindex, nofollow"
+      title="Comprobante de Pago Webpay | ChileBite"
+      description="Confirmación de suscripción procesada de forma segura con Transbank Webpay 3G."
+    />
+  </head>
+  <body class="transition-colors duration-300 min-h-screen flex flex-col bg-bg-page text-text-main">
+    <Navbar client:only="react" />
+
+    <main class="flex-grow min-h-[calc(100vh-80px)] pt-24 pb-16">
+      <PaymentReturnView
+        client:only="react"
+        tokenWs={tokenWs}
+        tbkToken={tbkToken}
+        planHint={planHint}
+      />
+    </main>
+
+    <Footer client:only="react" />
+  </body>
+</html>
+

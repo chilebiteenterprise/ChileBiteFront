@@ -17,10 +17,28 @@ interface SellerCatalogViewProps {
   locale: Locale;
 }
 
-export const SellerCatalogView: React.FC<SellerCatalogViewProps> = ({ locale }) => {
+export const SellerCatalogView: React.FC<SellerCatalogViewProps> = ({ locale: initialLocale }) => {
+  const [locale, setLocale] = useState<Locale>(initialLocale);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('todos');
   const [copiedLink, setCopiedLink] = useState(false);
+
+  React.useEffect(() => {
+    if (initialLocale?.id?.startsWith('pro-')) {
+      try {
+        const raw = localStorage.getItem('chilebite_custom_locales');
+        if (raw) {
+          const list: Locale[] = JSON.parse(raw);
+          const found = list.find((l) => l.id === initialLocale.id);
+          if (found) setLocale(found);
+        }
+      } catch {
+        // ignore
+      }
+    } else {
+      setLocale(initialLocale);
+    }
+  }, [initialLocale]);
 
   // Products list fallback
   const allProducts: CatalogProduct[] = useMemo(() => {

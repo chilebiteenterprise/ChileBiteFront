@@ -47,6 +47,7 @@ interface LocalesMapPreviewProps {
   setSelectedLocaleId?: (id: string | null) => void;
   userLocation?: { lat: number; lng: number } | null;
   setUserLocation?: (loc: { lat: number; lng: number } | null) => void;
+  extraLocales?: Locale[];
 }
 
 const mapCategoryFilter = (filter: string) => {
@@ -66,6 +67,7 @@ export const LocalesMapPreview: React.FC<LocalesMapPreviewProps> = ({
   setSelectedLocaleId,
   userLocation = null,
   setUserLocation,
+  extraLocales = [],
 }) => {
   const mapRef = useRef<MapRef | null>(null);
   const [isLocating, setIsLocating] = useState(false);
@@ -73,12 +75,27 @@ export const LocalesMapPreview: React.FC<LocalesMapPreviewProps> = ({
   const [showConsentModal, setShowConsentModal] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
+  const mergedLocales = useMemo(() => {
+    const map = new Map<string, Locale>();
+    const byId = new globalThis.Map<string, Locale>();
+    extraLocales.forEach((loc) => {
+      if (loc?.id) map.set(loc.id, loc);
+      if (loc?.id) byId.set(loc.id, loc);
+    });
+    locales.forEach((loc) => {
+      if (!map.has(loc.id)) map.set(loc.id, loc);
+      if (!byId.has(loc.id)) byId.set(loc.id, loc);
+    });
+    return Array.from(map.values());
+    return Array.from(byId.values());
+  }, [extraLocales]);
+
   // Normalize accents
   const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
   // Filter locales based on parent criteria
   const filteredLocales = useMemo(() => {
-    const baseFiltered = locales.filter((locale) => {
+    const baseFiltered = mergedLocales.filter((locale) => {
       const categoryMatch =
         selectedCategory === "Todos" || locale.category === mapCategoryFilter(selectedCategory);
 
@@ -125,13 +142,13 @@ export const LocalesMapPreview: React.FC<LocalesMapPreviewProps> = ({
     }
 
     return baseFiltered;
-  }, [selectedCategory, selectedRegion, searchQuery, userLocation]);
+  }, [mergedLocales, selectedCategory, selectedRegion, searchQuery, userLocation]);
 
   // Find currently selected locale
   const selectedLocale = useMemo(() => {
     if (!selectedLocaleId) return null;
-    return locales.find((l) => l.id === selectedLocaleId) || null;
-  }, [selectedLocaleId]);
+    return mergedLocales.find((l) => l.id === selectedLocaleId) || null;
+  }, [mergedLocales, selectedLocaleId]);
 
   // Center on region change or userLocation
   useEffect(() => {

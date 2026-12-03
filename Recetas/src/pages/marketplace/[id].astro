@@ -6,16 +6,29 @@ import BaseHead from "@/shared/layout/BaseHead.astro";
 import { SellerCatalogView } from "@/features/locales/components/SellerCatalogView";
 import { locales } from "@/features/locales/data/locales";
 
-export async function getStaticPaths() {
-  return locales.map((locale) => ({
-    params: { id: locale.id },
-    props: { locale },
-  }));
-}
+export const prerender = false;
 
 const { id } = Astro.params;
-const { locale: initialLocale } = Astro.props;
-const locale = initialLocale || locales.find((l) => l.id === id);
+const isCustomProLocale = Boolean(id && id.startsWith("pro-"));
+const locale = locales.find((l) => l.id === id) || (isCustomProLocale ? {
+  id: id || "pro-local",
+  name: "Local Marketplace Verificado",
+  description: "Catálogo de productos frescos en el Marketplace de ChileBite.",
+  image: "https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&q=80&w=800",
+  rating: 5.0,
+  distance: "0.8 km",
+  category: "Verdulería" as const,
+  tags: ["Productos Frescos"],
+  region: "Metropolitana de Santiago",
+  commune: "Santiago",
+  address: "Dirección verificada",
+  hours: "Lunes a Sábado: 08:30 - 18:00 hrs",
+  paymentMethods: ["Efectivo", "Redcompra / Webpay", "Transferencia"],
+  lat: -33.4489,
+  lng: -70.6693,
+  isFeatured: true,
+  isCertified: true,
+} : null);
 
 if (!locale) {
   return Astro.redirect("/marketplace");

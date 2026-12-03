@@ -10,6 +10,7 @@ interface LocalesGridProps {
   selectedLocaleId?: string | null;
   onSelectLocale?: (id: string) => void;
   userLocation?: { lat: number; lng: number } | null;
+  extraLocales?: Locale[];
 }
 
 const ITEMS_PER_PAGE = 9;
@@ -29,17 +30,33 @@ export const LocalesGrid: React.FC<LocalesGridProps> = ({
   selectedLocaleId = null,
   onSelectLocale,
   userLocation = null,
+  extraLocales = [],
 }) => {
   const [currentPage, setCurrentPage] = useState(1);
   const sectionRef = useRef<HTMLElement>(null);
   const cleanQuery = searchQuery.trim().toLowerCase();
+
+  const mergedLocales = React.useMemo(() => {
+    const map = new Map<string, Locale>();
+    const byId = new globalThis.Map<string, Locale>();
+    extraLocales.forEach((loc) => {
+      if (loc?.id) map.set(loc.id, loc);
+      if (loc?.id) byId.set(loc.id, loc);
+    });
+    locales.forEach((loc) => {
+      if (!map.has(loc.id)) map.set(loc.id, loc);
+      if (!byId.has(loc.id)) byId.set(loc.id, loc);
+    });
+    return Array.from(map.values());
+    return Array.from(byId.values());
+  }, [extraLocales]);
 
   // Reset to page 1 whenever filters change
   useEffect(() => {
     setCurrentPage(1);
   }, [selectedCategory, selectedRegion, searchQuery]);
 
-  const filteredLocales = locales.filter(locale => {
+  const filteredLocales = mergedLocales.filter(locale => {
     const categoryMatch = selectedCategory === "Todos" || locale.category === mapCategoryFilter(selectedCategory);
     
     const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -97,8 +114,11 @@ export const LocalesGrid: React.FC<LocalesGridProps> = ({
     return parseDistance(locale.distance);
   };
 
-  // Sort by nearest distance first and filter to user's reach (<= 35 km) when GPS is active
+  // Sort by Pro subscription first, then nearest distance
   const allSortedLocales = [...filteredLocales].sort((a, b) => {
+    const aIsUserPro = a.id.startsWith('pro-') ? 1 : 0;
+    const bIsUserPro = b.id.startsWith('pro-') ? 1 : 0;
+    if (aIsUserPro !== bIsUserPro) return bIsUserPro - aIsUserPro;
     return getLocaleDistanceKm(a) - getLocaleDistanceKm(b);
   });
 

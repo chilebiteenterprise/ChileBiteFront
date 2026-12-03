@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useAuth, AuthProvider } from '@/features/auth/context/AuthContext';
-import { Loader, UserCircle2, User, Shield, Link2, Palette, AlertTriangle, Lock, Bell, Globe, ChevronDown } from "lucide-react";
+import { Loader, UserCircle2, User, Shield, Link2, Palette, AlertTriangle, Lock, Bell, Globe, ChevronDown, CreditCard } from "lucide-react";
 import { supabase } from '@/lib/supabaseClient';
 import { AccountSection } from './sections/AccountSection';
 import { SecuritySection } from './sections/SecuritySection';
@@ -11,12 +11,19 @@ import { DangerZoneSection } from './sections/DangerZoneSection';
 import { PrivacySection } from './sections/PrivacySection';
 import { NotificationsSection } from './sections/NotificationsSection';
 import { LocaleSection } from './sections/LocaleSection';
+import { SubscriptionsSection } from './sections/SubscriptionsSection';
 
 const BRAND = "#b08968";
 
 function SettingsLayout() {
-  const { user, profile, loading: authLoading, linkGoogleToCurrentAccount, unlinkGoogle } = useAuth();
-  const [activeTab, setActiveTab] = useState("account");
+  const { session, user, profile, loading: authLoading, linkGoogleToCurrentAccount, unlinkGoogle } = useAuth();
+  const [activeTab, setActiveTab] = useState(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      return params.get("tab") || "account";
+    }
+    return "account";
+  });
   const [hasVerifiedMfa, setHasVerifiedMfa] = useState(false);
   const [securityLoaded, setSecurityLoaded] = useState(false);
   const [showCompletenessBreakdown, setShowCompletenessBreakdown] = useState(false);
@@ -77,6 +84,7 @@ function SettingsLayout() {
 
   const TABS = [
     { id: "account", label: "Cuenta", icon: User },
+    { id: "subscriptions", label: "Suscripciones y Pagos", icon: CreditCard },
     { id: "security", label: "Seguridad", icon: Shield },
     { id: "privacy", label: "Privacidad", icon: Lock },
     { id: "notifications", label: "Notificaciones", icon: Bell },
@@ -90,6 +98,8 @@ function SettingsLayout() {
     switch (activeTab) {
       case "account":
         return <AccountSection user={user} />;
+      case "subscriptions":
+        return <SubscriptionsSection session={session} />;
       case "security":
         return <SecuritySection user={user} />;
       case "privacy":

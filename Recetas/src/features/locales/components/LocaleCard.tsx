@@ -1,6 +1,6 @@
 import React from 'react';
 import { Card, Chip } from '@heroui/react';
-import { MapPin, ExternalLink, Navigation } from 'lucide-react';
+import { MapPin, ExternalLink, Navigation, ShieldCheck } from 'lucide-react';
 import type { Locale } from '../data/locales';
 
 interface LocaleCardProps {
@@ -43,6 +43,12 @@ export const LocaleCard: React.FC<LocaleCardProps> = ({
           alt={locale.name}
           className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
         />
+        {(locale.isCertified || locale.isFeatured) && (
+          <span className="absolute top-3 left-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500 text-zinc-950 text-[10px] font-black uppercase tracking-wider shadow-md">
+            <ShieldCheck className="size-3" />
+            <span>Verificado</span>
+          </span>
+        )}
       </a>
 
       {/* Header Info */}
