@@ -839,6 +839,8 @@ function MacroCalculatorInner() {
           setRecipeSteps(steps);
           setCompletedSteps({});
         }}
+        allIngredients={allIngredients}
+        currentItemsCount={selectedItems.length}
       />
     </div>
   );

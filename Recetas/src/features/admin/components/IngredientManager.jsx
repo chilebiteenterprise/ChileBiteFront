@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useAuth, AuthProvider } from '@/features/auth/context/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
+import { cleanIngredientQuery, sanitizeCopilotErrorMessage } from '@/shared/utils/copilotHelpers';
 import { toast, Modal, Button, Select, ListBox, Label } from "@heroui/react";
 import {
     ArrowLeft,
@@ -38,7 +39,8 @@ import {
     TriangleAlert,
     Coffee,
     Wand2,
-    Info
+    Info,
+    RefreshCw
 } from 'lucide-react';
 
 export const INGREDIENT_CATEGORIES = [
@@ -268,6 +270,9 @@ function IngredientesAdminContent() {
     const [aiSuggestionDismissed, setAiSuggestionDismissed] = useState(false);
     const [lastAutocompletedName, setLastAutocompletedName] = useState('');
     const [hasAiAutocompleted, setHasAiAutocompleted] = useState(false);
+    const [requestedIngredients, setRequestedIngredients] = useState([]);
+    const [requestedIngredientsError, setRequestedIngredientsError] = useState(null);
+    const [loadingRequests, setLoadingRequests] = useState(false);
     const nameInputRef = useRef(null);
 
     // Hover tooltip state for categories
@@ -351,7 +356,41 @@ function IngredientesAdminContent() {
             window.location.href = '/auth/login';
         }
         fetchData();
+        if (session) {
+            fetchRequestedIngredients();
+        }
     }, [profile, session, loading]);
+
+    const fetchRequestedIngredients = async () => {
+        if (!session) return;
+        setLoadingRequests(true);
+        try {
+            const { data, error } = await supabase
+                .from('ingredient_requests')
+                .select('id, nombre_normalizado, nombre_ejemplo, total_solicitudes, ultima_consulta')
+                .eq('estado', 'pendiente')
+                .order('total_solicitudes', { ascending: false })
+                .limit(20);
+            if (error) {
+                console.warn("Error leyendo ingredient_requests:", error);
+                setRequestedIngredientsError(
+                    error.code === '42501'
+                        ? 'Falta permiso SELECT/INSERT/UPDATE para el rol authenticated en la tabla ingredient_requests. Ejecuta el SQL actualizado de supabase_ingredient_requests_migration.sql.'
+                        : error.code === '42P01' || error.code === 'PGRST205'
+                        ? 'La tabla ingredient_requests aún no existe en Supabase. Ejecuta supabase_ingredient_requests_migration.sql en el SQL Editor.'
+                        : 'No se pudieron cargar las solicitudes de ingredientes en este momento.'
+                );
+                setRequestedIngredients([]);
+                return;
+            }
+            setRequestedIngredientsError(null);
+            setRequestedIngredients(Array.isArray(data) ? data : []);
+        } catch {
+            setRequestedIngredientsError('No se pudieron cargar las solicitudes de ingredientes.');
+        } finally {
+            setLoadingRequests(false);
+        }
+    };
 
     const fetchData = async () => {
         try {
@@ -365,6 +404,9 @@ function IngredientesAdminContent() {
         } catch (error) {
             console.error("Error al cargar ingredientes", error);
             toast.danger("Error al cargar los ingredientes.");
+        }
+        if (session) {
+            fetchRequestedIngredients();
         }
     };
 
@@ -413,6 +455,15 @@ function IngredientesAdminContent() {
                 const { error } = await supabase.from('core_ingrediente').insert(payload);
                 if (error) throw error;
                 toast.success("Ingrediente creado con éxito.");
+            }
+            const normalizedSaved = cleanIngredientQuery(payload.nombre);
+            if (normalizedSaved) {
+                supabase
+                    .from('ingredient_requests')
+                    .update({ estado: 'agregado', updated_at: new Date().toISOString() })
+                    .eq('nombre_normalizado', normalizedSaved)
+                    .then(() => fetchRequestedIngredients())
+                    .catch(() => {});
             }
             fetchData();
             setIsModalOpen(false);
@@ -511,6 +562,27 @@ function IngredientesAdminContent() {
         setIsModalOpen(true);
     };
 
+    const handleCreateFromRequest = (reqItem) => {
+        const display = (reqItem?.nombre_ejemplo || '').trim();
+        openModal(null);
+        if (display) {
+            setFormData(prev => ({ ...prev, nombre: display }));
+            handleAiAutocomplete(display);
+        }
+    };
+
+    const handleDismissRequest = async (reqId) => {
+        setRequestedIngredients(prev => prev.filter(r => r.id !== reqId));
+        try {
+            await supabase
+                .from('ingredient_requests')
+                .update({ estado: 'descartado', updated_at: new Date().toISOString() })
+                .eq('id', reqId);
+        } catch {
+            // Ignorar si falla en segundo plano
+        }
+    };
+
     const handleAiAutocomplete = async (ingredientName = null) => {
         const queryName = (typeof ingredientName === 'string' ? ingredientName : formData.nombre || '').trim();
         if (!queryName) {
@@ -524,6 +596,8 @@ function IngredientesAdminContent() {
         }
 
         setIsAiLoading(true);
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timeoutId = controller ? setTimeout(() => controller.abort(new Error('TimeoutError')), 25000) : null;
         try {
             const res = await fetch('/api/admin/autocomplete-ingredient', {
                 method: 'POST',
@@ -531,12 +605,20 @@ function IngredientesAdminContent() {
                     'Content-Type': 'application/json',
                     'Authorization': `Bearer ${session.access_token}`
                 },
+                ...(controller ? { signal: controller.signal } : {}),
                 body: JSON.stringify({ nombre: queryName })
             });
 
-            const data = await res.json();
-            if (!res.ok || data.error) {
-                throw new Error(data.error || "No se pudo obtener información con IA.");
+            const rawText = await res.text();
+            let data = null;
+            try {
+                data = rawText ? JSON.parse(rawText) : null;
+            } catch {
+                data = null;
+            }
+
+            if (!res.ok || data?.error || !data?.data) {
+                throw new Error(sanitizeCopilotErrorMessage(data?.error, res.status));
             }
 
             const aiData = data.data;
@@ -576,11 +658,12 @@ function IngredientesAdminContent() {
             }
         } catch (err) {
             console.error("Error al autocompletar con IA:", err);
-            toast.danger(err.message || "Error al autocompletar con IA.");
+            toast.danger(sanitizeCopilotErrorMessage(err?.message));
             if (nameInputRef.current) {
                 nameInputRef.current.focus();
             }
         } finally {
+            if (timeoutId) clearTimeout(timeoutId);
             setIsAiLoading(false);
         }
     };
@@ -763,6 +846,75 @@ function IngredientesAdminContent() {
                         </button>
                     </div>
                 )}
+
+                {/* Sección de Ingredientes Solicitados desde Chef IA */}
+                <div className="p-4 sm:p-5 rounded-3xl bg-brand-primary/5 border border-brand-primary/20 flex flex-col gap-3 animate-in fade-in duration-300">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 rounded-2xl bg-brand-primary/15 text-brand-primary flex items-center justify-center shrink-0">
+                                <Sparkles className="w-5 h-5" />
+                            </div>
+                            <div>
+                                <p className="text-sm font-bold text-text-main">
+                                    Ingredientes solicitados en Chef IA ({requestedIngredients.length})
+                                </p>
+                                <p className="text-xs text-text-muted mt-0.5">
+                                    Alimentos consultados por usuarios que aún no están en el catálogo. Haz clic para crearlos con IA.
+                                </p>
+                            </div>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={fetchRequestedIngredients}
+                            disabled={loadingRequests}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-card hover:bg-surface-muted border border-border-subtle text-xs font-bold text-text-main transition-colors cursor-pointer disabled:opacity-50"
+                        >
+                            <RefreshCw className={`w-3.5 h-3.5 ${loadingRequests ? 'animate-spin' : ''}`} />
+                            <span>Actualizar</span>
+                        </button>
+                    </div>
+
+                    {requestedIngredientsError ? (
+                        <div className="flex items-start gap-2.5 p-3 rounded-2xl bg-amber-500/10 border border-amber-500/25 text-xs text-text-main">
+                            <TriangleAlert className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
+                            <span>{requestedIngredientsError}</span>
+                        </div>
+                    ) : requestedIngredients.length === 0 ? (
+                        <p className="text-xs text-text-muted bg-surface-card/70 border border-border-subtle rounded-2xl px-3.5 py-2.5">
+                            Aún no hay ingredientes pendientes solicitados desde Chef IA. Cuando un usuario pregunte por un alimento que no exista en el catálogo, aparecerá aquí automáticamente.
+                        </p>
+                    ) : (
+                        <div className="flex flex-wrap gap-2">
+                            {requestedIngredients.map((reqItem) => (
+                                <div
+                                    key={reqItem.id}
+                                    className="inline-flex items-center gap-2 pl-3 pr-1.5 py-1.5 rounded-xl bg-surface-card border border-border-subtle text-xs shadow-2xs"
+                                    title={reqItem.ultima_consulta || reqItem.nombre_ejemplo}
+                                >
+                                    <span className="font-bold text-text-main">{reqItem.nombre_ejemplo}</span>
+                                    <span className="px-1.5 py-0.5 rounded-md bg-brand-primary/15 text-brand-primary font-black text-[10px]">
+                                        ×{reqItem.total_solicitudes}
+                                    </span>
+                                    <button
+                                        type="button"
+                                        onClick={() => handleCreateFromRequest(reqItem)}
+                                        className="px-2 py-1 rounded-lg bg-brand-primary hover:bg-brand-hover text-white font-bold text-[11px] transition-colors cursor-pointer"
+                                    >
+                                        Crear con IA
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => handleDismissRequest(reqItem.id)}
+                                        aria-label={`Descartar solicitud de ${reqItem.nombre_ejemplo}`}
+                                        className="w-6 h-6 rounded-lg hover:bg-surface-muted text-text-muted hover:text-text-main flex items-center justify-center transition-colors cursor-pointer"
+                                    >
+                                        <X className="w-3.5 h-3.5" />
+                                    </button>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </div>
 
                 <section className="bg-surface-card rounded-3xl shadow-sm border border-border-subtle overflow-hidden">
                     

@@ -1,24 +1,230 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useAuth } from '@/features/auth/context/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
-import { Sparkles } from 'lucide-react';
+import { Sparkles, ShieldCheck, AlertCircle, RotateCcw } from 'lucide-react';
+import { toast } from '@heroui/react';
+import { WebpayCheckoutModal } from '@/features/payments/components/WebpayCheckoutModal';
+import { getAvailableUnitsForIngredient } from '@/shared/utils/unitRules';
+import {
+  COPILOT_MESSAGES,
+  cleanIngredientQuery,
+  extractIngredientWords,
+  findBestIngredientMatch,
+  formatMissingIngredientsMessage,
+  normalizeCopilotPayload,
+  sanitizeCopilotErrorMessage,
+} from '@/shared/utils/copilotHelpers';
 
-export default function CopilotChat({ isOpen, onClose, onAdd, onClear, onSetRecipeName, onSetRecipeSteps }) {
+const INITIAL_ASSISTANT_MESSAGE = {
+  role: 'assistant',
+  content: {
+    tipo: 'texto',
+    mensaje:
+      '¡Hola! Soy tu Chef IA. Dime qué tienes en el refri o qué te gustaría comer hoy y te prepararé opciones saludables.',
+  },
+};
+
+function createClientTimeoutSignal(timeoutMs) {
+  if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
+    return { signal: AbortSignal.timeout(timeoutMs), cleanup: () => {} };
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(new Error('TimeoutError')), timeoutMs);
+  return {
+    signal: controller.signal,
+    cleanup: () => clearTimeout(timer),
+  };
+}
+
+/**
+ * Resuelve la unidad sugerida por la IA asegurándose de que sea compatible con unitRules.js.
+ */
+function resolveValidUnitAndQty(rawUnitRaw, rawQty, foundIng) {
+  const rawUnit = (rawUnitRaw || '').toLowerCase().trim();
+  let unit = 'g';
+  if (rawUnit.startsWith('gram') || rawUnit === 'gr' || rawUnit === 'g') unit = 'g';
+  else if (rawUnit.startsWith('kilo') || rawUnit === 'kg') unit = 'kg';
+  else if (rawUnit.startsWith('mili') || rawUnit === 'ml' || rawUnit === 'cc') unit = 'ml';
+  else if (rawUnit.startsWith('litr') || rawUnit === 'l' || rawUnit === 'lt') unit = 'l';
+  else if (rawUnit.startsWith('unid') || rawUnit.startsWith('ud') || rawUnit.startsWith('piez') || rawUnit === 'u') unit = 'unidad';
+  else if (rawUnit.startsWith('taz') || rawUnit === 'tz') unit = 'taza';
+  else if (rawUnit.startsWith('cucharadita') || rawUnit === 'cdta' || rawUnit.startsWith('cucharada') || rawUnit === 'cda') unit = 'cda';
+  else if (foundIng?.tipo_medida === 'volumen') unit = 'ml';
+  else if (foundIng?.tipo_medida === 'unidad') unit = 'unidad';
+
+  const allowedUnits = getAvailableUnitsForIngredient(foundIng).map((u) => u.val);
+  let unitChanged = false;
+
+  if (allowedUnits.length > 0 && !allowedUnits.includes(unit)) {
+    const originalUnit = unit;
+    unitChanged = true;
+    if (originalUnit === 'unidad' && allowedUnits.includes('g')) {
+      unit = 'g';
+    } else if ((originalUnit === 'g' || originalUnit === 'kg') && allowedUnits.includes('ml')) {
+      unit = 'ml';
+    } else if (allowedUnits.includes('g')) {
+      unit = 'g';
+    } else if (allowedUnits.includes('ml')) {
+      unit = 'ml';
+    } else {
+      unit = allowedUnits[0];
+    }
+
+    const parsed = Number(rawQty);
+    if (originalUnit === 'unidad' && unit === 'g' && Number.isFinite(parsed) && parsed > 0) {
+      const unitWeight = Number(foundIng?.peso_por_unidad_gramos) || 150;
+      return { unit, qty: Math.round(parsed * unitWeight) };
+    }
+  }
+
+  const parsedQty = Number(rawQty);
+  if (Number.isFinite(parsedQty) && parsedQty > 0 && !unitChanged) {
+    return { unit, qty: parsedQty };
+  }
+
+  const defaultQty =
+    unit === 'unidad' || unit === 'cda' || unit === 'taza'
+      ? 1
+      : unit === 'ml'
+      ? 200
+      : unit === 'kg' || unit === 'l'
+      ? 0.5
+      : 150;
+
+  return {
+    unit,
+    qty: Number.isFinite(parsedQty) && parsedQty > 0 ? parsedQty : defaultQty,
+  };
+}
+
+/**
+ * Renderiza Markdown básico (negritas, cursivas, código inline, encabezados y listas)
+ * de forma segura mediante nodos React sin dangerouslySetInnerHTML.
+ */
+function renderInlineMarkdown(line, keyPrefix) {
+  const tokens = String(line || '').split(/(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g);
+  return tokens.map((token, idx) => {
+    const key = `${keyPrefix}-${idx}`;
+    if (token.startsWith('**') && token.endsWith('**') && token.length > 4) {
+      return (
+        <strong key={key} className="font-bold text-white">
+          {token.slice(2, -2)}
+        </strong>
+      );
+    }
+    if (token.startsWith('*') && token.endsWith('*') && token.length > 2) {
+      return (
+        <em key={key} className="italic text-[#f0d8ce]">
+          {token.slice(1, -1)}
+        </em>
+      );
+    }
+    if (token.startsWith('`') && token.endsWith('`') && token.length > 2) {
+      return (
+        <code key={key} className="px-1.5 py-0.5 rounded bg-white/10 text-[#f0a262] font-mono text-[13px]">
+          {token.slice(1, -1)}
+        </code>
+      );
+    }
+    return <React.Fragment key={key}>{token}</React.Fragment>;
+  });
+}
+
+function FormattedChatText({ text }) {
+  const lines = String(text || '').split(/\r?\n/);
+  const blocks = [];
+  let listItems = [];
+  let listType = null;
+
+  const flushList = (keySuffix) => {
+    if (listItems.length === 0) return;
+    if (listType === 'ol') {
+      blocks.push(
+        <ol key={`ol-${keySuffix}`} className="list-decimal list-inside space-y-1 text-[14.5px] leading-relaxed pl-1">
+          {listItems.map((item, idx) => (
+            <li key={idx}>{renderInlineMarkdown(item, `li-${keySuffix}-${idx}`)}</li>
+          ))}
+        </ol>
+      );
+    } else {
+      blocks.push(
+        <ul key={`ul-${keySuffix}`} className="list-disc list-inside space-y-1 text-[14.5px] leading-relaxed pl-1">
+          {listItems.map((item, idx) => (
+            <li key={idx}>{renderInlineMarkdown(item, `li-${keySuffix}-${idx}`)}</li>
+          ))}
+        </ul>
+      );
+    }
+    listItems = [];
+    listType = null;
+  };
+
+  lines.forEach((rawLine, idx) => {
+    const trimmed = rawLine.trim();
+    if (!trimmed) {
+      flushList(idx);
+      return;
+    }
+
+    const bulletMatch = trimmed.match(/^[-*•]\s+(.+)$/);
+    if (bulletMatch) {
+      if (listType && listType !== 'ul') flushList(idx);
+      listType = 'ul';
+      listItems.push(bulletMatch[1]);
+      return;
+    }
+
+    const orderedMatch = trimmed.match(/^\d+[.)]\s+(.+)$/);
+    if (orderedMatch) {
+      if (listType && listType !== 'ol') flushList(idx);
+      listType = 'ol';
+      listItems.push(orderedMatch[1]);
+      return;
+    }
+
+    flushList(idx);
+
+    const headingMatch = trimmed.match(/^#{1,3}\s+(.+)$/);
+    if (headingMatch) {
+      blocks.push(
+        <h4 key={`h-${idx}`} className="font-bold text-white text-[15px] pt-1">
+          {renderInlineMarkdown(headingMatch[1], `h-${idx}`)}
+        </h4>
+      );
+      return;
+    }
+
+    blocks.push(
+      <p key={`p-${idx}`} className="text-[15px] leading-relaxed font-['Inter']">
+        {renderInlineMarkdown(trimmed, `p-${idx}`)}
+      </p>
+    );
+  });
+
+  flushList('end');
+
+  return <div className="flex flex-col gap-2">{blocks}</div>;
+}
+
+export default function CopilotChat({
+  isOpen,
+  onClose,
+  onAdd,
+  onClear,
+  onSetRecipeName,
+  onSetRecipeSteps,
+  allIngredients = [],
+  currentItemsCount = 0,
+}) {
   const { session } = useAuth();
   const [message, setMessage] = useState('');
   const [expandedRecipeIndex, setExpandedRecipeIndex] = useState({});
-  const [history, setHistory] = useState([
-    {
-      role: 'assistant',
-      content: {
-        tipo: 'texto',
-        mensaje: '¡Hola! Soy tu Chef IA. Dime qué tienes en el refri o qué te gustaría comer hoy y te prepararé opciones saludables.'
-      }
-    }
-  ]);
+  const [pendingRecipePrompt, setPendingRecipePrompt] = useState(null);
+  const [history, setHistory] = useState([INITIAL_ASSISTANT_MESSAGE]);
   const [loading, setLoading] = useState(false);
   const [usingRecipe, setUsingRecipe] = useState(false);
-  const [usage, setUsage] = useState({ current: 0, max: 10 });
+  const [usage, setUsage] = useState({ current: 0, max: 10, isPro: false });
+  const [showCheckoutModal, setShowCheckoutModal] = useState(false);
   const messagesEndRef = useRef(null);
 
   // Load history from localStorage on mount
@@ -26,7 +232,15 @@ export default function CopilotChat({ isOpen, onClose, onAdd, onClear, onSetReci
     const savedHistory = localStorage.getItem('chefIA_history');
     if (savedHistory) {
       try {
-        setHistory(JSON.parse(savedHistory));
+        const parsed = JSON.parse(savedHistory);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          const validItems = parsed.filter(
+            (item) => item && typeof item === 'object' && item.role && item.content
+          );
+          if (validItems.length > 0) {
+            setHistory(validItems);
+          }
+        }
       } catch (e) {
         console.error('Error parsing history', e);
       }
@@ -35,200 +249,541 @@ export default function CopilotChat({ isOpen, onClose, onAdd, onClear, onSetReci
 
   // Save history to localStorage on change
   useEffect(() => {
-    localStorage.setItem('chefIA_history', JSON.stringify(history));
+    try {
+      localStorage.setItem('chefIA_history', JSON.stringify(history));
+    } catch (e) {
+      console.warn('No se pudo guardar el historial del chat', e);
+    }
   }, [history]);
 
   // Load initial usage
   useEffect(() => {
     if (session && isOpen) {
       fetch('/api/copilot', {
-        headers: { 'Authorization': `Bearer ${session.access_token}` }
+        headers: { Authorization: `Bearer ${session.access_token}` },
       })
-      .then(res => res.json())
-      .then(data => {
-        if (data.usage !== undefined) {
-          setUsage({ current: data.usage, max: data.max });
-        }
-      })
-      .catch(console.error);
+        .then(async (res) => {
+          if (!res.ok) return null;
+          const raw = await res.text();
+          try {
+            return raw ? JSON.parse(raw) : null;
+          } catch {
+            return null;
+          }
+        })
+        .then((data) => {
+          if (data && typeof data.usage === 'number') {
+            setUsage({
+              current: data.usage,
+              max: data.max || 10,
+              isPro: Boolean(data.isPro),
+            });
+          }
+        })
+        .catch(console.error);
     }
   }, [session, isOpen]);
 
   // Auto-scroll to bottom
   const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
   useEffect(() => {
     scrollToBottom();
   }, [history, loading]);
 
-  const handleSend = async () => {
-    if (!message.trim() || !session || loading || usage.current >= usage.max) return;
-    
-    const userMsg = message.trim();
-    setMessage('');
-    
-    const newHistory = [...history, { role: 'user', content: userMsg }];
-    setHistory(newHistory);
+  const appendControlledError = (textMessage, { retryMessage = null, replaceErrorIndex = null } = {}) => {
+    const errorMsg = {
+      role: 'assistant',
+      content: {
+        tipo: 'texto',
+        mensaje: textMessage,
+        esError: true,
+        ...(retryMessage ? { retryMessage } : {}),
+      },
+    };
+
+    setHistory((prev) => {
+      if (replaceErrorIndex !== null && prev[replaceErrorIndex]?.content?.esError) {
+        const next = [...prev];
+        next[replaceErrorIndex] = errorMsg;
+        return next;
+      }
+      return [...prev, errorMsg];
+    });
+  };
+
+  const handleSend = async (overrideMessage = null, retryErrorIndex = null) => {
+    const isRetry = typeof overrideMessage === 'string' && overrideMessage.trim().length > 0;
+    const userMsg = isRetry ? overrideMessage.trim() : message.trim();
+
+    if (!userMsg || !session || loading || usage.current >= usage.max) return;
+
+    if (!isRetry) {
+      setMessage('');
+    }
+
+    const baseHistory =
+      retryErrorIndex !== null
+        ? history.filter((_, idx) => idx !== retryErrorIndex)
+        : history;
+
+    const apiHistory = baseHistory
+      .filter((h) => h && !h.content?.esError)
+      .map((h) => ({
+        role: h.role,
+        content: typeof h.content === 'string' ? h.content : JSON.stringify(h.content),
+      }));
+
+    if (isRetry && retryErrorIndex !== null) {
+      setHistory(baseHistory);
+    } else {
+      setHistory((prev) => [...prev, { role: 'user', content: userMsg }]);
+    }
+
     setLoading(true);
+    const { signal, cleanup } = createClientTimeoutSignal(25000);
 
     try {
       const response = await fetch('/api/copilot', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${session.access_token}`
+          Authorization: `Bearer ${session.access_token}`,
         },
+        signal,
         body: JSON.stringify({
-          // Send previous history mapped nicely for the backend
-          history: history.map(h => ({
-            role: h.role,
-            // Since backend expects text, we stringify the object if it's from the assistant
-            content: typeof h.content === 'string' ? h.content : JSON.stringify(h.content)
-          })),
-          message: userMsg
-        })
+          history: apiHistory,
+          message: userMsg,
+        }),
       });
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || 'Error en la petición');
+      const rawText = await response.text();
+      let data = null;
+      try {
+        data = rawText ? JSON.parse(rawText) : null;
+      } catch {
+        data = null;
       }
 
-      setUsage({ current: data.usage, max: data.max });
-      setHistory(prev => [...prev, { role: 'assistant', content: data.response }]);
+      if (!response.ok || data?.error) {
+        const friendlyError = sanitizeCopilotErrorMessage(data?.error, response.status);
+        const canRetry = response.status !== 401 && response.status !== 429;
+        appendControlledError(friendlyError, {
+          retryMessage: canRetry ? userMsg : null,
+        });
+        return;
+      }
 
+      const normalizedResponse = normalizeCopilotPayload(data?.response);
+      if (!normalizedResponse) {
+        appendControlledError(COPILOT_MESSAGES.LOAD_ERROR, { retryMessage: userMsg });
+        return;
+      }
+
+      if (typeof data?.usage === 'number' && !normalizedResponse.esError) {
+        setUsage({
+          current: data.usage,
+          max: data.max || 10,
+          isPro: Boolean(data.isPro),
+        });
+      }
+
+      setHistory((prev) => [...prev, { role: 'assistant', content: normalizedResponse }]);
     } catch (error) {
-      console.error(error);
-      setHistory(prev => [...prev, { role: 'assistant', content: { tipo: 'texto', mensaje: `Error: ${error.message}` } }]);
+      console.error('[CopilotChat] Error al enviar mensaje:', error);
+      const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+      const friendlyMsg = isOffline
+        ? COPILOT_MESSAGES.NETWORK_ERROR
+        : sanitizeCopilotErrorMessage(error?.message);
+      appendControlledError(friendlyMsg, { retryMessage: userMsg });
     } finally {
+      cleanup();
       setLoading(false);
     }
   };
 
-  const handleUseRecipe = async (recipe) => {
-    if (!recipe || !recipe.ingredientes || usingRecipe) return;
-    
-    setUsingRecipe(true);
-    try {
-      // 1. Limpiar calculadora actual e indicar el nombre y pasos de la receta
-      if (onClear) onClear();
-      if (onSetRecipeName) onSetRecipeName(recipe.nombre);
-      if (onSetRecipeSteps && recipe.pasos) onSetRecipeSteps(recipe.pasos);
+  const resolveIngredientInCatalog = async (ingName) => {
+    if (!ingName || typeof ingName !== 'string') return null;
 
-      // 2. Por cada ingrediente, buscar en la BD (core_ingrediente)
-      for (const ing of recipe.ingredientes) {
-        if (!ing.nombre) continue;
+    if (Array.isArray(allIngredients) && allIngredients.length > 0) {
+      const localMatch = findBestIngredientMatch(ingName, allIngredients);
+      if (localMatch) return localMatch;
+    }
 
-        // 2a. Buscar hasta 10 candidatos que coincidan parcialmente
-        let { data } = await supabase
-          .from('core_ingrediente')
-          .select('*')
-          .ilike('nombre', `%${ing.nombre}%`)
-          .limit(10);
+    const cleanedSearch = ingName.replace(/\(.*?\)/g, '').trim();
+    if (!cleanedSearch) return null;
 
-        const cleanedLower = ing.nombre
-          .replace(/\(.*?\)/g, '') // Eliminar descripciones entre paréntesis
-          .toLowerCase()
-          .trim();
+    const { data: directData, error: directError } = await supabase
+      .from('core_ingrediente')
+      .select('*')
+      .ilike('nombre', `%${cleanedSearch}%`)
+      .limit(15);
 
-        // 2b. Búsqueda inteligente de fallback si falla la coincidencia directa
-        if (!data || data.length === 0) {
-          const stopWords = new Set([
-            'de', 'en', 'con', 'para', 'al', 'del', 'los', 'las', 'un', 'una', 'y', 'o',
-            'cortada', 'cortado', 'cortadas', 'cortados', 'tiras', 'trozo', 'trozos',
-            'mediana', 'mediano', 'medianas', 'medianos', 'entero', 'entera', 'enteros',
-            'rayado', 'rallado', 'picado', 'picada', 'picados', 'picadas', 'en', 'tiras',
-            'grado', '1', '2', '3', '4', 'a', 'la', 'el'
-          ]);
+    if (directError) throw directError;
 
-          const words = cleanedLower.split(/\s+/).map(w => w.trim()).filter(w => w && !stopWords.has(w));
-          if (words.length > 0) {
-            const searchWord = words[0]; // Palabra principal
-            const { data: fallbackData } = await supabase
-              .from('core_ingrediente')
-              .select('*')
-              .ilike('nombre', `%${searchWord}%`)
-              .limit(10);
-            
-            if (fallbackData && fallbackData.length > 0) {
-              data = fallbackData;
-            }
-          }
-        }
+    let candidates = directData || [];
+    const directMatch = findBestIngredientMatch(ingName, candidates);
+    if (directMatch) return directMatch;
 
-        // 2c. Clasificar y ordenar candidatos para encontrar la mejor coincidencia semántica
-        if (data && data.length > 0) {
-          const searchWords = cleanedLower.split(/\s+/).filter(w => w.length > 2);
-          
-          data.sort((a, b) => {
-            const nameA = a.nombre.toLowerCase();
-            const nameB = b.nombre.toLowerCase();
+    const words = extractIngredientWords(ingName);
+    for (const word of words) {
+      const { data: fallbackData, error: fallbackError } = await supabase
+        .from('core_ingrediente')
+        .select('*')
+        .ilike('nombre', `%${word}%`)
+        .limit(15);
 
-            // Prioridad 1: Coincidencia exacta
-            const exactA = nameA === cleanedLower;
-            const exactB = nameB === cleanedLower;
-            if (exactA && !exactB) return -1;
-            if (!exactA && exactB) return 1;
+      if (fallbackError) throw fallbackError;
 
-            // Prioridad 2: Comienza con la palabra de búsqueda
-            const startsA = nameA.startsWith(cleanedLower);
-            const startsB = nameB.startsWith(cleanedLower);
-            if (startsA && !startsB) return -1;
-            if (!startsA && startsB) return 1;
+      if (fallbackData && fallbackData.length > 0) {
+        candidates = [...candidates, ...fallbackData];
+        const wordMatch = findBestIngredientMatch(ingName, candidates);
+        if (wordMatch) return wordMatch;
+      }
+    }
 
-            // Prioridad 3: Coincidencia de palabra completa (evita que "papa" coincida con "papaya")
-            if (searchWords.length > 0) {
-              const regex = new RegExp(`\\b${searchWords[0]}\\b`, 'i');
-              const wordA = regex.test(nameA);
-              const wordB = regex.test(nameB);
-              if (wordA && !wordB) return -1;
-              if (!wordA && wordB) return 1;
-            }
+    return null;
+  };
 
-            // Prioridad 4: El nombre más corto (ej. prefiere "Papa (mediana)" ante "Panqueque de papa")
-            return nameA.length - nameB.length;
-          });
+  const logMissingIngredientsBestEffort = async (missingNames, recipeName) => {
+    if (!session?.user?.id || !Array.isArray(missingNames) || missingNames.length === 0) return;
 
-          const foundIng = data[0];
-          // 3. Añadir a la calculadora con la cantidad y unidad sugeridas por la IA
-          let rawUnit = (ing.unidad || '').toLowerCase().trim();
-          let unit = 'g';
-          if (rawUnit.startsWith('gram') || rawUnit === 'gr' || rawUnit === 'g') unit = 'g';
-          else if (rawUnit.startsWith('kilo') || rawUnit === 'kg') unit = 'kg';
-          else if (rawUnit.startsWith('mili') || rawUnit === 'ml' || rawUnit === 'cc') unit = 'ml';
-          else if (rawUnit.startsWith('litr') || rawUnit === 'l' || rawUnit === 'lt') unit = 'l';
-          else if (rawUnit.startsWith('unid') || rawUnit.startsWith('ud') || rawUnit.startsWith('piez') || rawUnit === 'u') unit = 'unidad';
-          else if (rawUnit.startsWith('taz') || rawUnit === 'tz') unit = 'taza';
-          else if (rawUnit.startsWith('cucharadita') || rawUnit === 'cdta') unit = 'cda';
-          else if (rawUnit.startsWith('cucharada') || rawUnit === 'cda') unit = 'cda';
-          else if (foundIng.tipo_medida === 'volumen') unit = 'ml';
-          else if (foundIng.tipo_medida === 'unidad') unit = 'unidad';
+    for (const rawName of missingNames) {
+      const display = String(rawName || '').trim();
+      const normalized = cleanIngredientQuery(display);
+      if (!normalized || normalized.length < 2) continue;
 
-          const qty = ing.cantidad || ing.gramos || (unit === 'unidad' ? 1 : unit === 'ml' ? 200 : 100);
-          if (onAdd) {
-            onAdd(foundIng, qty, unit);
-          }
+      try {
+        const { data: existing, error: selectErr } = await supabase
+          .from('ingredient_requests')
+          .select('id, total_solicitudes')
+          .eq('nombre_normalizado', normalized)
+          .maybeSingle();
+
+        if (selectErr) return;
+
+        if (existing) {
+          await supabase
+            .from('ingredient_requests')
+            .update({
+              total_solicitudes: (Number(existing.total_solicitudes) || 0) + 1,
+              ultima_consulta: `Receta: ${recipeName || 'Chef IA'}`.slice(0, 240),
+              last_requested_by: session.user.id,
+              updated_at: new Date().toISOString(),
+            })
+            .eq('id', existing.id);
         } else {
-          console.warn(`Ingrediente no encontrado en BD: ${ing.nombre}`);
+          await supabase.from('ingredient_requests').insert({
+            nombre_normalizado: normalized,
+            nombre_ejemplo: display.slice(0, 100),
+            total_solicitudes: 1,
+            ultima_consulta: `Receta: ${recipeName || 'Chef IA'}`.slice(0, 240),
+            last_requested_by: session.user.id,
+            estado: 'pendiente',
+          });
+        }
+      } catch {
+        // Telemetría no bloqueante
+      }
+    }
+  };
+
+  const applyRecipeToCalculator = async (recipe, mode = 'replace') => {
+    if (!recipe || !Array.isArray(recipe.ingredientes) || recipe.ingredientes.length === 0 || usingRecipe) {
+      if (!usingRecipe) {
+        appendControlledError(COPILOT_MESSAGES.RECIPE_LOAD_ERROR);
+      }
+      return;
+    }
+
+    setPendingRecipePrompt(null);
+    setUsingRecipe(true);
+
+    try {
+      const resolvedItems = [];
+      const missingIngredients = [];
+
+      for (const ing of recipe.ingredientes) {
+        if (!ing?.nombre) continue;
+
+        const foundIng = await resolveIngredientInCatalog(ing.nombre);
+        if (foundIng) {
+          const { unit, qty } = resolveValidUnitAndQty(
+            ing.unidad,
+            ing.cantidad ?? ing.gramos,
+            foundIng
+          );
+          resolvedItems.push({ foundIng, qty, unit });
+        } else {
+          missingIngredients.push(ing.nombre);
         }
       }
-      
+
+      if (missingIngredients.length > 0) {
+        logMissingIngredientsBestEffort(missingIngredients, recipe.nombre);
+      }
+
+      if (resolvedItems.length === 0) {
+        const missingMsg = formatMissingIngredientsMessage(missingIngredients);
+        appendControlledError(missingMsg);
+        toast.warning(missingMsg, { timeout: 6000 });
+        return;
+      }
+
+      if (mode === 'replace') {
+        if (onClear) onClear();
+        if (onSetRecipeName) onSetRecipeName(recipe.nombre);
+        if (onSetRecipeSteps && Array.isArray(recipe.pasos)) {
+          onSetRecipeSteps(recipe.pasos);
+        }
+      } else if (currentItemsCount === 0) {
+        if (onSetRecipeName) onSetRecipeName(recipe.nombre);
+        if (onSetRecipeSteps && Array.isArray(recipe.pasos)) {
+          onSetRecipeSteps(recipe.pasos);
+        }
+      }
+
+      for (const item of resolvedItems) {
+        if (onAdd) {
+          onAdd(item.foundIng, item.qty, item.unit);
+        }
+      }
+
+      if (missingIngredients.length > 0) {
+        const partialMsg = formatMissingIngredientsMessage(missingIngredients, {
+          partialLoaded: true,
+        });
+        appendControlledError(partialMsg);
+        toast.warning(partialMsg, { timeout: 6000 });
+      } else if (mode === 'append') {
+        toast.success(`Se agregaron ${resolvedItems.length} ingredientes a tu plato.`);
+      }
+
       onClose();
+    } catch (err) {
+      console.error('[CopilotChat] Error al cargar receta en calculadora:', err);
+      appendControlledError(COPILOT_MESSAGES.RECIPE_LOAD_ERROR);
+      toast.danger(COPILOT_MESSAGES.RECIPE_LOAD_ERROR);
     } finally {
       setUsingRecipe(false);
     }
   };
 
+  const handleUseRecipeClick = (recipe, recipeKey) => {
+    if (usingRecipe) return;
+    if (currentItemsCount > 0) {
+      setPendingRecipePrompt({ key: recipeKey, recipe });
+      return;
+    }
+    applyRecipeToCalculator(recipe, 'replace');
+  };
+
   const toggleExpandRecipe = (key) => {
-    setExpandedRecipeIndex(prev => ({ ...prev, [key]: !prev[key] }));
+    setExpandedRecipeIndex((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  const renderAssistantContent = (content, msgIndex) => {
+    if (typeof content === 'string') {
+      return <FormattedChatText text={content} />;
+    }
+
+    if (!content || typeof content !== 'object') {
+      return <FormattedChatText text={COPILOT_MESSAGES.LOAD_ERROR} />;
+    }
+
+    if (content.tipo === 'texto' || (!content.tipo && content.mensaje)) {
+      const text = content.mensaje || COPILOT_MESSAGES.LOAD_ERROR;
+      if (content.esError) {
+        return (
+          <div className="flex flex-col gap-2.5 text-[#f7d6bf]">
+            <div className="flex items-start gap-2.5">
+              <AlertCircle className="w-4 h-4 text-[#f0a262] shrink-0 mt-1" />
+              <p className="text-[14px] leading-relaxed font-['Inter']">{text}</p>
+            </div>
+            {content.retryMessage && (
+              <button
+                type="button"
+                disabled={loading || !session || usage.current >= usage.max}
+                onClick={() => handleSend(content.retryMessage, msgIndex)}
+                className="self-start inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#b08968]/20 hover:bg-[#b08968]/35 text-[#f0a262] border border-[#b08968]/35 text-xs font-bold transition-colors disabled:opacity-50 cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Reintentar</span>
+              </button>
+            )}
+          </div>
+        );
+      }
+      return <FormattedChatText text={text} />;
+    }
+
+    if (content.tipo === 'opciones') {
+      const opciones = Array.isArray(content.opciones) ? content.opciones : [];
+      if (opciones.length === 0) {
+        return (
+          <div className="flex items-start gap-2.5 text-[#f7d6bf]">
+            <AlertCircle className="w-4 h-4 text-[#f0a262] shrink-0 mt-1" />
+            <p className="text-[14px] leading-relaxed font-['Inter']">
+              {COPILOT_MESSAGES.LOAD_ERROR}
+            </p>
+          </div>
+        );
+      }
+
+      return opciones.map((recipe, idx) => {
+        const recipeKey = `${msgIndex}-${idx}`;
+        const isExpanded = expandedRecipeIndex[recipeKey] ?? false;
+        const isConfirming = pendingRecipePrompt?.key === recipeKey;
+        const ingredientes = Array.isArray(recipe?.ingredientes) ? recipe.ingredientes : [];
+        const pasos = Array.isArray(recipe?.pasos) ? recipe.pasos : [];
+        const missingNote =
+          Array.isArray(recipe?.ingredientes_no_disponibles) &&
+          recipe.ingredientes_no_disponibles.length > 0
+            ? recipe.ingredientes_no_disponibles
+            : null;
+
+        return (
+          <div
+            key={idx}
+            className="bg-[#261e1a] p-4 rounded-xl border border-white/10 hover:border-[#A0522D]/50 transition-colors group flex flex-col gap-3"
+          >
+            <div>
+              <h4 className="font-bold text-white mb-1 text-base">{recipe.nombre}</h4>
+              <p className="text-xs text-[#dac1b8]">{recipe.descripcion}</p>
+            </div>
+
+            {missingNote && (
+              <div className="flex items-start gap-2 bg-[#b08968]/10 border border-[#b08968]/30 rounded-lg px-2.5 py-2 text-[11px] text-[#f0c7a4]">
+                <AlertCircle className="w-3.5 h-3.5 text-[#f0a262] shrink-0 mt-0.5" />
+                <span>
+                  Aún no contamos con {missingNote.join(', ')} en la calculadora, pero lo
+                  agregaremos en próximas actualizaciones.
+                </span>
+              </div>
+            )}
+
+            {/* Toggle expand btn */}
+            <button
+              type="button"
+              onClick={() => toggleExpandRecipe(recipeKey)}
+              className="flex items-center justify-between text-xs font-semibold text-[#b08968] hover:text-[#d4906a] transition-colors pt-1 border-t border-white/5"
+            >
+              <span>{isExpanded ? 'Ocultar receta' : 'Ver ingredientes y preparación'}</span>
+              <svg
+                className={`w-4 h-4 transition-transform duration-300 ${isExpanded ? 'rotate-180' : ''}`}
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
+
+            {isExpanded && (
+              <div className="flex flex-col gap-3 pt-1 border-t border-white/5 animate-fade-in text-xs">
+                {ingredientes.length > 0 && (
+                  <div className="bg-[#19120f]/80 p-3 rounded-lg border border-white/5">
+                    <h5 className="font-bold text-[#b08968] mb-1.5 flex items-center gap-1.5">
+                      Ingredientes:
+                    </h5>
+                    <ul className="space-y-1 text-[#dac1b8]">
+                      {ingredientes.map((ing, ingIdx) => (
+                        <li key={ingIdx} className="flex justify-between items-center gap-2">
+                          <span className="font-medium text-white/90">{ing.nombre}</span>
+                          <span className="text-white/60 text-[11px] shrink-0 font-mono">
+                            {ing.cantidad} {ing.unidad}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {pasos.length > 0 && (
+                  <div className="bg-[#19120f]/80 p-3 rounded-lg border border-white/5">
+                    <h5 className="font-bold text-[#b08968] mb-2 flex items-center gap-1.5">
+                      Pasos de preparación:
+                    </h5>
+                    <ol className="space-y-2 text-[#dac1b8]">
+                      {pasos.map((paso, pasoIdx) => (
+                        <li key={pasoIdx} className="flex items-start gap-2 leading-relaxed">
+                          <span className="w-4 h-4 bg-[#A0522D] text-white text-[10px] font-black rounded-full flex items-center justify-center shrink-0 mt-0.5">
+                            {pasoIdx + 1}
+                          </span>
+                          <span className="flex-1">
+                            {String(paso ?? '').replace(/^Paso\s*\d+:\s*/i, '')}
+                          </span>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {isConfirming ? (
+              <div className="bg-[#19120f]/90 border border-[#b08968]/40 rounded-xl p-3 flex flex-col gap-2.5 mt-1">
+                <p className="text-[11px] text-[#f0d8ce] font-medium">
+                  Ya tienes {currentItemsCount}{' '}
+                  {currentItemsCount === 1 ? 'ingrediente' : 'ingredientes'} en tu plato. ¿Cómo
+                  deseas cargar esta receta?
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    disabled={usingRecipe}
+                    onClick={() => applyRecipeToCalculator(recipe, 'replace')}
+                    className="py-2 px-2.5 bg-[#A0522D] hover:bg-[#944925] text-white text-[11px] font-bold rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    Reemplazar plato
+                  </button>
+                  <button
+                    type="button"
+                    disabled={usingRecipe}
+                    onClick={() => applyRecipeToCalculator(recipe, 'append')}
+                    className="py-2 px-2.5 bg-white/10 hover:bg-white/20 text-white text-[11px] font-bold rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    Agregar al plato
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPendingRecipePrompt(null)}
+                  className="text-[11px] text-[#a28c84] hover:text-white transition-colors self-center cursor-pointer"
+                >
+                  Cancelar
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => handleUseRecipeClick(recipe, recipeKey)}
+                disabled={usingRecipe}
+                className="w-full py-2.5 bg-[#A0522D] hover:bg-[#944925] disabled:opacity-50 disabled:cursor-wait active:scale-[0.98] text-white text-xs font-bold rounded-lg transition-all shadow-[0_4px_14px_0_rgba(160,82,45,0.39)] disabled:shadow-none mt-1 cursor-pointer"
+              >
+                {usingRecipe ? 'Cargando ingredientes...' : 'Usar esta receta →'}
+              </button>
+            )}
+          </div>
+        );
+      });
+    }
+
+    return (
+      <div className="flex items-start gap-2.5 text-[#f7d6bf]">
+        <AlertCircle className="w-4 h-4 text-[#f0a262] shrink-0 mt-1" />
+        <p className="text-[14px] leading-relaxed font-['Inter']">
+          {COPILOT_MESSAGES.LOAD_ERROR}
+        </p>
+      </div>
+    );
   };
 
   return (
     <>
       {/* Backdrop para móviles o si queremos tapar el resto */}
-      <div 
+      <div
         className={`fixed inset-0 bg-black/40 backdrop-blur-sm z-40 transition-opacity duration-500 ${
           isOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
         } lg:hidden`}
@@ -236,7 +791,7 @@ export default function CopilotChat({ isOpen, onClose, onAdd, onClear, onSetReci
       />
 
       {/* Drawer desplegable */}
-      <div 
+      <div
         className={`fixed top-0 right-0 h-full w-full sm:w-[450px] z-50 transform transition-transform duration-500 cubic-bezier(0.4, 0, 0.2, 1) ${
           isOpen ? 'translate-x-0' : 'translate-x-full'
         } bg-[#19120f]/80 backdrop-blur-[20px] border-l border-white/10 shadow-[0_0_40px_rgba(0,0,0,0.5)] flex flex-col text-[#efdfd9]`}
@@ -250,19 +805,25 @@ export default function CopilotChat({ isOpen, onClose, onAdd, onClear, onSetReci
             <p className="text-sm text-[#dac1b8]">Tu asistente de cocina inteligente</p>
           </div>
           <div className="flex gap-2">
-            <button 
+            <button
               onClick={() => {
-                setHistory([{ role: 'assistant', content: { tipo: 'texto', mensaje: '¡Hola! Soy tu Chef IA. Dime qué tienes en el refri o qué te gustaría comer hoy y te prepararé opciones saludables.' } }]);
+                setPendingRecipePrompt(null);
+                setHistory([INITIAL_ASSISTANT_MESSAGE]);
               }}
               className="w-10 h-10 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center transition-colors text-gray-400 hover:text-white"
               title="Limpiar chat"
               aria-label="Limpiar chat"
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                />
               </svg>
             </button>
-            <button 
+            <button
               onClick={onClose}
               className="w-10 h-10 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center transition-colors text-white"
               title="Cerrar Chef IA"
@@ -276,12 +837,29 @@ export default function CopilotChat({ isOpen, onClose, onAdd, onClear, onSetReci
         </div>
 
         {/* Usage Badge / Limits */}
-        <div className="px-6 py-3 bg-white/5 border-b border-white/10 flex items-center justify-between text-sm">
-          <span className="text-[#dac1b8]">Uso diario: {usage.current}/{usage.max} consultas</span>
-          <div className="w-24 h-1.5 bg-[#261e1a] rounded-full overflow-hidden">
-            <div 
-              className="h-full bg-[#A0522D] rounded-full shadow-[0_0_8px_#A0522D] transition-all duration-500" 
-              style={{ width: `${(usage.current / usage.max) * 100}%` }}
+        <div className="px-6 py-3 bg-white/5 border-b border-white/10 flex items-center justify-between gap-2 text-xs sm:text-sm">
+          <div className="flex items-center gap-2">
+            <span className="text-[#dac1b8]">Uso mensual: {usage.current}/{usage.max}</span>
+            {usage.isPro ? (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-[10px] font-black uppercase">
+                <ShieldCheck className="w-3 h-3" />
+                Suscripción Activa
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setShowCheckoutModal(true)}
+                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#b08968]/25 hover:bg-[#b08968]/40 text-[#f0a262] border border-[#b08968]/40 text-[11px] font-bold transition-colors cursor-pointer"
+              >
+                <Sparkles className="w-3 h-3" />
+                <span>Suscribirse ($1.000/mes)</span>
+              </button>
+            )}
+          </div>
+          <div className="w-20 h-1.5 bg-[#261e1a] rounded-full overflow-hidden shrink-0">
+            <div
+              className="h-full bg-[#A0522D] rounded-full shadow-[0_0_8px_#A0522D] transition-all duration-500"
+              style={{ width: `${Math.min(100, (usage.current / (usage.max || 10)) * 100)}%` }}
             ></div>
           </div>
         </div>
@@ -290,102 +868,28 @@ export default function CopilotChat({ isOpen, onClose, onAdd, onClear, onSetReci
         <div className="flex-1 overflow-y-auto p-6 flex flex-col gap-6">
           {history.map((msg, i) => {
             const isUser = msg.role === 'user';
+            const isErrorBubble = !isUser && Boolean(msg.content?.esError);
+
             return (
-            <div key={i} className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
-              <div 
-                className={`max-w-[95%] rounded-[16px] p-4 ${
-                  isUser 
-                    ? 'bg-[#261e1a] text-[#efdfd9] rounded-br-sm' 
-                    : 'bg-[#19120f]/60 border-l-2 border-[#A0522D] text-[#efdfd9] rounded-tl-sm shadow-md'
-                }`}
-              >
-                {isUser ? (
-                  <p className="text-[15px] leading-relaxed font-['Inter']">{msg.content}</p>
-                ) : (
-                  <div className="flex flex-col gap-3">
-                    {msg.content.tipo === 'texto' && (
-                       <p className="text-[15px] leading-relaxed font-['Inter']">{msg.content.mensaje}</p>
-                    )}
-                    
-                    {msg.content.tipo === 'opciones' && msg.content.opciones?.map((recipe, idx) => {
-                      const recipeKey = `${i}-${idx}`;
-                      const isExpanded = expandedRecipeIndex[recipeKey] ?? false;
-
-                      return (
-                      <div key={idx} className="bg-[#261e1a] p-4 rounded-xl border border-white/10 hover:border-[#A0522D]/50 transition-colors group flex flex-col gap-3">
-                        <div>
-                          <h4 className="font-bold text-white mb-1 text-base">{recipe.nombre}</h4>
-                          <p className="text-xs text-[#dac1b8]">{recipe.descripcion}</p>
-                        </div>
-
-                        {/* Toggle expand btn */}
-                        <button 
-                          type="button"
-                          onClick={() => toggleExpandRecipe(recipeKey)}
-                          className="flex items-center justify-between text-xs font-semibold text-[#b08968] hover:text-[#d4906a] transition-colors pt-1 border-t border-white/5"
-                        >
-                          <span>{isExpanded ? 'Ocultar receta' : 'Ver ingredientes y preparación'}</span>
-                          <svg className={`w-4 h-4 transition-transform duration-300 ${isExpanded ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                          </svg>
-                        </button>
-
-                        {isExpanded && (
-                          <div className="flex flex-col gap-3 pt-1 border-t border-white/5 animate-fade-in text-xs">
-                            {/* Ingredients list */}
-                            {recipe.ingredientes && recipe.ingredientes.length > 0 && (
-                              <div className="bg-[#19120f]/80 p-3 rounded-lg border border-white/5">
-                                <h5 className="font-bold text-[#b08968] mb-1.5 flex items-center gap-1.5">
-                                  Ingredientes:
-                                </h5>
-                                <ul className="space-y-1 text-[#dac1b8]">
-                                  {recipe.ingredientes.map((ing, ingIdx) => (
-                                    <li key={ingIdx} className="flex justify-between items-center gap-2">
-                                      <span className="font-medium text-white/90">{ing.nombre}</span>
-                                      <span className="text-white/60 text-[11px] shrink-0 font-mono">
-                                        {ing.cantidad} {ing.unidad}
-                                      </span>
-                                    </li>
-                                  ))}
-                                </ul>
-                              </div>
-                            )}
-
-                            {/* Steps list */}
-                            {recipe.pasos && recipe.pasos.length > 0 && (
-                              <div className="bg-[#19120f]/80 p-3 rounded-lg border border-white/5">
-                                <h5 className="font-bold text-[#b08968] mb-2 flex items-center gap-1.5">
-                                  Pasos de preparación:
-                                </h5>
-                                <ol className="space-y-2 text-[#dac1b8]">
-                                  {recipe.pasos.map((paso, pasoIdx) => (
-                                    <li key={pasoIdx} className="flex items-start gap-2 leading-relaxed">
-                                      <span className="w-4 h-4 bg-[#A0522D] text-white text-[10px] font-black rounded-full flex items-center justify-center shrink-0 mt-0.5">
-                                        {pasoIdx + 1}
-                                      </span>
-                                      <span className="flex-1">{paso.replace(/^Paso\s*\d+:\s*/i, '')}</span>
-                                    </li>
-                                  ))}
-                                </ol>
-                              </div>
-                            )}
-                          </div>
-                        )}
-
-                        <button 
-                          onClick={() => handleUseRecipe(recipe)}
-                          disabled={usingRecipe}
-                          className="w-full py-2.5 bg-[#A0522D] hover:bg-[#944925] disabled:opacity-50 disabled:cursor-wait active:scale-[0.98] text-white text-xs font-bold rounded-lg transition-all shadow-[0_4px_14px_0_rgba(160,82,45,0.39)] disabled:shadow-none mt-1"
-                        >
-                          {usingRecipe ? 'Cargando ingredientes...' : 'Usar esta receta →'}
-                        </button>
-                      </div>
-                    );
-                    })}
-                  </div>
-                )}
+              <div key={i} className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
+                <div
+                  className={`max-w-[95%] rounded-[16px] p-4 ${
+                    isUser
+                      ? 'bg-[#261e1a] text-[#efdfd9] rounded-br-sm'
+                      : isErrorBubble
+                      ? 'bg-[#2a1b14]/85 border-l-2 border-[#f0a262] text-[#efdfd9] rounded-tl-sm shadow-md'
+                      : 'bg-[#19120f]/60 border-l-2 border-[#A0522D] text-[#efdfd9] rounded-tl-sm shadow-md'
+                  }`}
+                >
+                  {isUser ? (
+                    <p className="text-[15px] leading-relaxed font-['Inter']">{msg.content}</p>
+                  ) : (
+                    <div className="flex flex-col gap-3">
+                      {renderAssistantContent(msg.content, i)}
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
             );
           })}
 
@@ -404,20 +908,33 @@ export default function CopilotChat({ isOpen, onClose, onAdd, onClear, onSetReci
 
         {/* Upgrade Prompt */}
         {usage.current >= usage.max && (
-          <div className="px-6 py-2 text-center text-xs text-red-300 bg-red-900/20 font-bold border-y border-red-500/20">
-            Límite de {usage.max} consultas alcanzado hoy. <a href="#" className="underline">Obtén Premium</a>
+          <div className="px-6 py-2.5 text-center text-xs text-red-200 bg-red-900/30 font-bold border-y border-red-500/30 flex items-center justify-center gap-2">
+            <span>Límite mensual de {usage.max} consultas alcanzado.</span>
+            {!usage.isPro && (
+              <button
+                type="button"
+                onClick={() => setShowCheckoutModal(true)}
+                className="underline text-[#f0a262] hover:text-white cursor-pointer"
+              >
+                Activar Suscripción ($1.000/mes)
+              </button>
+            )}
           </div>
         )}
 
         {/* Input Area */}
         <div className="p-6 border-t border-white/10 bg-[#140d0a]/80 backdrop-blur-md relative">
-          
           {/* Auth Guard Overlay */}
           {!session && (
             <div className="absolute inset-0 bg-[#140d0a]/90 backdrop-blur-md z-10 flex flex-col items-center justify-center p-6 text-center">
               <p className="text-white font-bold mb-3">Solo para usuarios registrados</p>
               <div className="flex gap-3">
-                <a href="/auth/login" className="px-4 py-2 bg-white/10 hover:bg-white/20 text-white rounded-lg text-sm font-semibold transition-colors">Iniciar Sesión</a>
+                <a
+                  href="/auth/login"
+                  className="px-4 py-2 bg-white/10 hover:bg-white/20 text-white rounded-lg text-sm font-semibold transition-colors"
+                >
+                  Iniciar Sesión
+                </a>
               </div>
             </div>
           )}
@@ -432,8 +949,8 @@ export default function CopilotChat({ isOpen, onClose, onAdd, onClear, onSetReci
               placeholder="Pregúntame qué cocinar..."
               className="w-full bg-[#261e1a] border border-[#54433c] focus:border-[#A0522D] text-white rounded-2xl pl-5 pr-14 py-4 outline-none transition-all placeholder-[#a28c84] shadow-inner disabled:opacity-50"
             />
-            <button 
-              onClick={handleSend}
+            <button
+              onClick={() => handleSend()}
               disabled={!session || loading || usage.current >= usage.max || !message.trim()}
               title="Enviar mensaje"
               aria-label="Enviar mensaje al Chef IA"
@@ -446,6 +963,12 @@ export default function CopilotChat({ isOpen, onClose, onAdd, onClear, onSetReci
           </div>
         </div>
       </div>
+
+      <WebpayCheckoutModal
+        isOpen={showCheckoutModal}
+        onClose={() => setShowCheckoutModal(false)}
+        planId="ai_pro"
+      />
     </>
   );
 }
