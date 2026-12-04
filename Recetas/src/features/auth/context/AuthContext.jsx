@@ -4,6 +4,36 @@ import { getProfile } from '@/lib/profileService';
 import { isPlaceholderAvatar } from '@/shared/ui/BlobatarAvatar';
 
 const AuthContext = createContext();
+const NAV_USER_HINT_KEY = 'chilebite_nav_hint';
+
+function writeNavUserHint(profileData, currentUserObj) {
+  if (typeof window === 'undefined') return;
+  try {
+    const rawAvatar =
+      profileData?.avatar_url ||
+      currentUserObj?.user_metadata?.avatar_url ||
+      currentUserObj?.user_metadata?.picture ||
+      null;
+    const avatarUrl = rawAvatar && !isPlaceholderAvatar(rawAvatar) ? rawAvatar : null;
+    const displayName =
+      profileData?.username ||
+      currentUserObj?.user_metadata?.user_name ||
+      currentUserObj?.user_metadata?.full_name ||
+      'Usuario';
+    window.localStorage.setItem(NAV_USER_HINT_KEY, JSON.stringify({ avatarUrl, displayName }));
+  } catch {
+    // ignorar errores de almacenamiento en modo privado
+  }
+}
+
+function clearNavUserHint() {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.removeItem(NAV_USER_HINT_KEY);
+  } catch {
+    // ignorar
+  }
+}
 
 // Singleton promises para evitar colisiones entre Astro islands
 let sharedSessionPromise = null;
@@ -60,6 +90,7 @@ export const AuthProvider = ({ children }) => {
         }
       }
       setProfile(data);
+      writeNavUserHint(data, currentUserObj);
     } catch (error) {
       console.error("[Auth] Error al cargar perfil desde Supabase:", error.message);
       setProfile(null);
@@ -83,6 +114,7 @@ export const AuthProvider = ({ children }) => {
         if (session?.user?.id && mounted) {
           await fetchSupabaseProfile(session.user.id, session.user);
         } else if (mounted) {
+          clearNavUserHint();
           setProfile(null);
         }
       } catch (err) {
@@ -115,6 +147,7 @@ export const AuthProvider = ({ children }) => {
       setUser(currentSession?.user ?? null);
 
       if (event === "SIGNED_OUT") {
+        clearNavUserHint();
         sharedProfilePromise = null;
         lastProfileUserId = null;
         setProfile(null);
@@ -126,6 +159,7 @@ export const AuthProvider = ({ children }) => {
         if (currentSession?.user?.id) {
           await fetchSupabaseProfile(currentSession.user.id, currentSession.user);
         } else {
+          clearNavUserHint();
           setProfile(null);
         }
         if (mounted) setLoading(false);
@@ -258,6 +292,7 @@ export const AuthProvider = ({ children }) => {
    * Cierra la sesión.
    */
   const logout = async () => {
+    clearNavUserHint();
     await supabase.auth.signOut();
     setSession(null);
     setUser(null);
@@ -271,7 +306,7 @@ export const AuthProvider = ({ children }) => {
     if (user?.id) {
        sharedProfilePromise = null; 
        lastProfileUserId = null;
-       return fetchSupabaseProfile(user.id);
+       return fetchSupabaseProfile(user.id, user);
     }
   };
 

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Skeleton } from '@heroui/react';
 import {
   CreditCard,
   Sparkles,
@@ -6,7 +7,6 @@ import {
   ShieldCheck,
   ExternalLink,
   CheckCircle2,
-  Loader,
 } from 'lucide-react';
 import { Section, InfoRow } from './SettingsShared';
 import { WebpayCheckoutModal } from '@/features/payments/components/WebpayCheckoutModal';
@@ -36,8 +36,18 @@ export function SubscriptionsSection({ session }) {
   if (loading) {
     return (
       <Section title="Suscripciones y Pagos (Webpay 3G)">
-        <div className="p-8 flex items-center justify-center">
-          <Loader className="w-6 h-6 animate-spin text-brand-primary dark:text-[#f0a262]" />
+        <div className="p-6 space-y-4">
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex items-start gap-3.5 flex-1">
+              <Skeleton className="w-11 h-11 rounded-2xl shrink-0" />
+              <div className="space-y-2 flex-1">
+                <Skeleton className="w-48 h-5 rounded-lg" />
+                <Skeleton className="w-72 h-3.5 rounded-md" />
+              </div>
+            </div>
+            <Skeleton className="w-28 h-9 rounded-xl shrink-0" />
+          </div>
+          <Skeleton className="w-full h-16 rounded-2xl" />
         </div>
       </Section>
     );

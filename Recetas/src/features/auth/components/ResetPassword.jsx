@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Lock, Loader2, Eye, EyeOff } from "lucide-react";
 import { supabase } from '@/lib/supabaseClient';
-import { Alert, Toast, toast } from "@heroui/react";
+import { Alert, Toast, toast, Skeleton } from "@heroui/react";
 
 export default function ResetPasswordClient() {
   const [formData, setFormData] = useState({ password: "", confirm: "" });
@@ -70,9 +70,13 @@ export default function ResetPasswordClient() {
 
   if (checking) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[50vh]">
-        <Loader2 className="w-10 h-10 animate-spin text-[#b08968]" />
-        <p className="mt-4 text-default-500 font-medium">Validando enlace de recuperación...</p>
+      <div className="w-full max-w-xl mx-auto rounded-[2.5rem] bg-surface-card border border-border-subtle p-10 md:p-12 shadow-xl space-y-6" aria-busy="true" aria-label="Validando enlace de recuperación">
+        <Skeleton className="h-9 w-56 rounded-xl mx-auto" />
+        <Skeleton className="h-4 w-72 rounded-lg mx-auto" />
+        <div className="space-y-4 pt-2">
+          <Skeleton className="h-12 w-full rounded-xl" />
+          <Skeleton className="h-12 w-full rounded-xl" />
+        </div>
       </div>
     );
   }

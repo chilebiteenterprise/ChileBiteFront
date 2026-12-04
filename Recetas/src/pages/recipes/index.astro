@@ -2,6 +2,7 @@
 import "@/styles/global.css";
 import Footer from "@/shared/layout/Footer";
 import Navbar from "@/shared/layout/Navbar";
+import NavbarFallback from "@/shared/layout/NavbarFallback.astro";
 import RecipeGrid from "@/features/recipes/components/RecipeGrid";
 import BaseHead from "@/shared/layout/BaseHead.astro";
 import { supabase } from "@/lib/supabaseClient";
@@ -35,7 +36,11 @@ try {
   <body
     class="transition-colors duration-300 min-h-screen flex flex-col antialiased"
   >
-    <Navbar client:only="react" />
+    <Navbar client:only="react">
+      <div slot="fallback">
+        <NavbarFallback />
+      </div>
+    </Navbar>
 
     <!-- Wrapper normal debajo del navbar -->
     <main class="flex-grow pt-20 pb-5 min-h-[calc(100vh-80px)]">

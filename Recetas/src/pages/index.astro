@@ -2,6 +2,7 @@
 import "@/styles/global.css";
 import Footer from "@/shared/layout/Footer";
 import Navbar from "@/shared/layout/Navbar";
+import NavbarFallback from "@/shared/layout/NavbarFallback.astro";
 import BaseHead from "@/shared/layout/BaseHead.astro";
 
 import HeroSection from "@/components/home/HeroSection";
@@ -24,7 +25,11 @@ import BusinessCTASection from "@/components/home/BusinessCTASection";
   <body
     class="bg-[#111317] text-zinc-100 selection:bg-[#c89a74] selection:text-[#1c1208] transition-colors duration-300 antialiased overflow-x-hidden min-h-screen flex flex-col justify-between"
   >
-    <Navbar client:only="react" />
+    <Navbar client:only="react">
+      <div slot="fallback">
+        <NavbarFallback />
+      </div>
+    </Navbar>
 
     <main class="flex-grow bg-[#111317]">
       <HeroSection client:load />

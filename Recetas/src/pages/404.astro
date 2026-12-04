@@ -1,6 +1,7 @@
 ---
 import "@/styles/global.css";
 import Navbar from "@/shared/layout/Navbar";
+import NavbarFallback from "@/shared/layout/NavbarFallback.astro";
 import Footer from "@/shared/layout/Footer";
 import BaseHead from "@/shared/layout/BaseHead.astro";
 ---
@@ -150,7 +151,11 @@ import BaseHead from "@/shared/layout/BaseHead.astro";
   <body
     class="transition-colors duration-300 min-h-screen flex flex-col"
   >
-    <Navbar client:only="react" />
+    <Navbar client:only="react">
+      <div slot="fallback">
+        <NavbarFallback />
+      </div>
+    </Navbar>
 
     <main
       class="flex-grow flex items-center justify-center px-4 py-16 md:py-24 relative overflow-hidden"

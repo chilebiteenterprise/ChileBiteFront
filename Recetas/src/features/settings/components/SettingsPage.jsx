@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
+import { Skeleton } from "@heroui/react";
 import { useAuth, AuthProvider } from '@/features/auth/context/AuthContext';
-import { Loader, UserCircle2, User, Shield, Link2, Palette, AlertTriangle, Lock, Bell, Globe, ChevronDown, CreditCard } from "lucide-react";
+import { UserCircle2, User, Shield, Link2, Palette, AlertTriangle, Lock, Bell, Globe, ChevronDown, CreditCard } from "lucide-react";
 import { supabase } from '@/lib/supabaseClient';
 import { AccountSection } from './sections/AccountSection';
 import { SecuritySection } from './sections/SecuritySection';
@@ -14,6 +15,45 @@ import { LocaleSection } from './sections/LocaleSection';
 import { SubscriptionsSection } from './sections/SubscriptionsSection';
 
 const BRAND = "#b08968";
+
+function SettingsSkeleton() {
+  return (
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-28 pb-20 space-y-8" aria-busy="true" aria-label="Cargando ajustes">
+      <div className="space-y-3">
+        <Skeleton className="w-28 h-3.5 rounded-md" />
+        <Skeleton className="w-56 h-8 rounded-xl" />
+        <Skeleton className="w-72 h-4 rounded-lg" />
+        <div className="mt-6 max-w-md rounded-3xl border border-border-subtle bg-surface-card p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="space-y-1.5">
+              <Skeleton className="w-20 h-2.5 rounded-full" />
+              <Skeleton className="w-40 h-4 rounded-lg" />
+            </div>
+            <Skeleton className="w-10 h-5 rounded-md" />
+          </div>
+          <Skeleton className="w-full h-2.5 rounded-full" />
+        </div>
+      </div>
+
+      <div className="flex flex-col md:flex-row gap-8 items-start">
+        <div className="w-full md:w-64 shrink-0 flex md:flex-col gap-2">
+          {[1, 2, 3, 4, 5, 6].map((item) => (
+            <Skeleton key={item} className="h-11 w-full rounded-2xl" />
+          ))}
+        </div>
+        <div className="flex-1 w-full rounded-3xl bg-surface-card border border-border-subtle p-6 sm:p-8 space-y-5 min-h-[380px]">
+          <Skeleton className="w-48 h-6 rounded-xl" />
+          <Skeleton className="w-80 h-4 rounded-lg" />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+            <Skeleton className="h-12 rounded-xl" />
+            <Skeleton className="h-12 rounded-xl" />
+          </div>
+          <Skeleton className="h-24 rounded-2xl" />
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function SettingsLayout() {
   const { session, user, profile, loading: authLoading, linkGoogleToCurrentAccount, unlinkGoogle } = useAuth();
@@ -60,11 +100,7 @@ function SettingsLayout() {
   }, [user?.id]);
 
   if (authLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <Loader className="w-8 h-8 animate-spin text-brand-primary dark:text-[#f0a262]" />
-      </div>
-    );
+    return <SettingsSkeleton />;
   }
 
   if (!user) {

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { AlertTriangle, CheckCircle2, Loader2, RefreshCw } from "lucide-react";
+import { AlertTriangle, CheckCircle2, RefreshCw } from "lucide-react";
+import { Skeleton } from "@heroui/react";
 
 /**
  * AuthErrorHandler
@@ -82,9 +83,10 @@ export default function AuthErrorHandler() {
 
   if (state === "loading" || state === "redirect") {
     return (
-      <div className="flex flex-col items-center justify-center gap-4 py-20">
-        <Loader2 className="w-10 h-10 animate-spin" style={{ color: BRAND }} />
-        <p className="text-default-500 font-medium">Redirigiendo a ajustes...</p>
+      <div className="w-full max-w-md mx-auto rounded-3xl bg-surface-card border border-border-subtle p-10 shadow-xl space-y-5" aria-busy="true" aria-label="Redirigiendo a ajustes">
+        <Skeleton className="w-16 h-16 rounded-2xl mx-auto" />
+        <Skeleton className="w-48 h-7 rounded-xl mx-auto" />
+        <Skeleton className="w-64 h-4 rounded-lg mx-auto" />
       </div>
     );
   }
@@ -105,8 +107,8 @@ export default function AuthErrorHandler() {
           Tu dirección de correo electrónico ha sido confirmada y actualizada correctamente.
           Serás redirigido a tus ajustes en un momento.
         </p>
-        <div className="mt-6">
-          <Loader2 className="w-5 h-5 animate-spin mx-auto" style={{ color: BRAND }} />
+        <div className="mt-6 flex justify-center">
+          <Skeleton className="w-28 h-2 rounded-full" />
         </div>
       </div>
     );

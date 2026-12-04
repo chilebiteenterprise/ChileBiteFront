@@ -15,8 +15,8 @@
    1. DIRECTIVAS & CAPAS DE FRAMEWORK
    ----------------------------------------------------------------------------- */
 @import "tailwindcss";
-@custom-variant dark (&:where(.dark, .dark *));
 @import "@heroui/styles";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @layer theme, base, components, utilities;
 

@@ -3,7 +3,6 @@ import {
   CheckCircle2,
   XCircle,
   AlertTriangle,
-  Loader2,
   ShieldCheck,
   Sparkles,
   Store,
@@ -112,15 +111,19 @@ function PaymentReturnContent({ tokenWs, tbkToken, planHint }) {
 
         {/* Estado: Verificando */}
         {status === 'verifying' && (
-          <div className="p-12 text-center space-y-4">
-            <Loader2 className="w-12 h-12 text-emerald-400 animate-spin mx-auto" />
-            <h1 className="text-xl font-black text-white">
-              Confirmando tu transacción con Transbank...
-            </h1>
-            <p className="text-sm text-zinc-400 max-w-sm mx-auto">
-              Estamos validando el token criptográfico (`token_ws`) con el
-              servidor de Webpay y activando los beneficios en tu cuenta.
-            </p>
+          <div className="p-8 space-y-6 animate-pulse">
+            <div className="text-center space-y-3">
+              <div className="w-16 h-16 rounded-2xl bg-zinc-800 mx-auto"></div>
+              <div className="h-6 w-64 rounded-xl bg-zinc-800 mx-auto"></div>
+              <p className="text-xs font-medium text-zinc-400">
+                Confirmando tu transacción con Transbank...
+              </p>
+            </div>
+            <div className="rounded-2xl bg-zinc-900/90 border border-zinc-800 p-5 space-y-3">
+              <div className="h-4 w-full rounded bg-zinc-800"></div>
+              <div className="h-4 w-5/6 rounded bg-zinc-800"></div>
+              <div className="h-4 w-2/3 rounded bg-zinc-800"></div>
+            </div>
           </div>
         )}
 

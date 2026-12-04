@@ -3,7 +3,7 @@ import { useAuth, AuthProvider } from '@/features/auth/context/AuthContext';
 import RecipeCard from './RecipeCard';
 import RecetaDetalle from './RecipeDetail'; 
 import IngredientSelector from './IngredientSelector';
-import { toast } from "@heroui/react";
+import { toast, Skeleton } from "@heroui/react";
 import { 
   Youtube, 
   Smartphone, 
@@ -14,7 +14,6 @@ import {
   ListOrdered, 
   ChefHat, 
   Clock, 
-  Users, 
   Flame, 
   Beef, 
   Wheat, 
@@ -30,7 +29,6 @@ import {
   Eye, 
   EyeOff, 
   Sparkles,
-  Layers,
   HelpCircle
 } from 'lucide-react';
 import { useRateLimit } from '@/hooks/useRateLimit';
@@ -449,10 +447,25 @@ const RecetaFormContent = () => {
 
   if (authStatus === 'loading' || loading) {
     return (
-      <div className="min-h-[70vh] flex items-center justify-center">
-        <div className="flex flex-col items-center gap-3">
-          <div className="w-10 h-10 border-4 border-brand-primary border-t-transparent rounded-full animate-spin"></div>
-          <p className="font-bold text-text-muted">Inicializando Estudio de Recetas...</p>
+      <div className="max-w-[1400px] mx-auto px-4 md:px-8 space-y-8" aria-busy="true" aria-label="Cargando estudio de recetas">
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <Skeleton className="w-11 h-11 rounded-2xl shrink-0" />
+            <div className="space-y-2">
+              <Skeleton className="w-56 h-8 rounded-xl" />
+              <Skeleton className="w-72 h-3.5 rounded-lg" />
+            </div>
+          </div>
+          <Skeleton className="w-40 h-11 rounded-2xl" />
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+          <div className="lg:col-span-7 space-y-6">
+            <Skeleton className="h-56 rounded-3xl" />
+            <Skeleton className="h-72 rounded-3xl" />
+          </div>
+          <div className="lg:col-span-5">
+            <Skeleton className="h-[460px] rounded-3xl" />
+          </div>
         </div>
       </div>
     );

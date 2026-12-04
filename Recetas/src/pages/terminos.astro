@@ -2,6 +2,7 @@
 import "@/styles/global.css";
 import Footer from "@/shared/layout/Footer";
 import Navbar from "@/shared/layout/Navbar";
+import NavbarFallback from "@/shared/layout/NavbarFallback.astro";
 import BaseHead from "@/shared/layout/BaseHead.astro";
 ---
 
@@ -22,7 +23,11 @@ import BaseHead from "@/shared/layout/BaseHead.astro";
   </head>
 
   <body class="transition-colors duration-300 min-h-screen flex flex-col antialiased">
-    <Navbar client:only="react" />
+    <Navbar client:only="react">
+      <div slot="fallback">
+        <NavbarFallback />
+      </div>
+    </Navbar>
 
     <main class="flex-grow pt-32 pb-24 px-4 sm:px-6 lg:px-8 relative z-10">
       <div class="max-w-[1440px] mx-auto w-full">

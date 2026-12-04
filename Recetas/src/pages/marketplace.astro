@@ -2,6 +2,7 @@
 import "@/styles/global.css";
 import Footer from "@/shared/layout/Footer";
 import Navbar from "@/shared/layout/Navbar";
+import NavbarFallback from "@/shared/layout/NavbarFallback.astro";
 import BaseHead from "@/shared/layout/BaseHead.astro";
 import { LocalesSection } from "@/features/locales/components/LocalesSection";
 ---
@@ -20,7 +21,9 @@ import { LocalesSection } from "@/features/locales/components/LocalesSection";
 
   <body class="transition-colors duration-300 min-h-screen flex flex-col bg-bg-page text-text-main w-full max-w-full overflow-x-clip">
     <Navbar client:only="react">
-      <div slot="fallback" class="fixed top-0 left-0 right-0 h-20 z-50 bg-bg-page/80 backdrop-blur-xl border-b border-border-subtle"></div>
+      <div slot="fallback">
+        <NavbarFallback />
+      </div>
     </Navbar>
 
     <main class="flex-grow min-h-[calc(100vh-80px)] pt-20 w-full max-w-full overflow-x-clip">

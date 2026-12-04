@@ -2,6 +2,7 @@
 import "@/styles/global.css";
 import Footer from "@/shared/layout/Footer";
 import Navbar from "@/shared/layout/Navbar";
+import NavbarFallback from "@/shared/layout/NavbarFallback.astro";
 import MacroCalculator from "@/features/macros/MacroCalculator";
 import AffiliateCarousel from "@/shared/ui/AffiliateCarousel";
 import AdSenseBanner from "@/shared/ui/AdSenseBanner";
@@ -19,7 +20,11 @@ import BaseHead from "@/shared/layout/BaseHead.astro";
   </head>
 
   <body class="transition-colors duration-300 min-h-screen flex flex-col">
-    <Navbar client:only="react" />
+    <Navbar client:only="react">
+      <div slot="fallback">
+        <NavbarFallback />
+      </div>
+    </Navbar>
 
     <main class="flex-grow pt-20 pb-12 min-h-[calc(100vh-80px)]">
       <MacroCalculator client:load />

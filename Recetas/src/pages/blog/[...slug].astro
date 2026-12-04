@@ -2,6 +2,7 @@
 import "@/styles/global.css";
 import Footer from '@/shared/layout/Footer';
 import Navbar from '@/shared/layout/Navbar';
+import NavbarFallback from '@/shared/layout/NavbarFallback.astro';
 import VideoEmbed from '@/components/common/VideoEmbed.astro';
 import { getCollection, render } from 'astro:content';
 import BaseHead from '@/shared/layout/BaseHead.astro';
@@ -33,7 +34,11 @@ const components = {
   </head>
 
   <body class="transition-colors duration-300 min-h-screen flex flex-col">
-    <Navbar client:only="react" />
+    <Navbar client:only="react">
+      <div slot="fallback">
+        <NavbarFallback />
+      </div>
+    </Navbar>
 
     <main class="flex-grow pt-32 pb-16 px-4 min-h-[calc(100vh-80px)]">
       <article class="max-w-4xl mx-auto">

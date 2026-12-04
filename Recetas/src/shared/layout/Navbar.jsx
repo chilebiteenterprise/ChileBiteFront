@@ -1,12 +1,26 @@
 import { useState, useEffect, useRef } from "react";
-import { ChefHat, BookOpen, MapPin, Store, User, Menu, X, Mail, Lock, Moon, Sun, ShieldCheck, Eye, EyeOff } from "lucide-react";
+import { ChefHat, BookOpen, Store, User, Menu, X, Mail, Lock, Moon, Sun, ShieldCheck, Eye, EyeOff, BarChart3 } from "lucide-react";
 import { supabase } from '@/lib/supabaseClient';
 import { AuthProvider, useAuth } from '@/features/auth/context/AuthContext';
 import { Toast, toast, Alert } from "@heroui/react";
 import BlobatarAvatar from "@/shared/ui/BlobatarAvatar";
+import { initSessionTracking } from "@/lib/analyticsClient";
+
+function readNavUserHint() {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem("chilebite_nav_hint");
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? parsed : null;
+  } catch {
+    return null;
+  }
+}
 
 function NavbarContent() {
-  const { user, profile, logout, loginWithGoogle, loginWithEmail, verifyMfaCode } = useAuth();
+  const { user, profile, loading: authLoading, logout, loginWithGoogle, loginWithEmail, verifyMfaCode } = useAuth();
+  const [navHint, setNavHint] = useState(readNavUserHint);
 
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -27,6 +41,7 @@ function NavbarContent() {
 
   // Darkmode init
   useEffect(() => {
+    initSessionTracking();
     const isDark = document.documentElement.classList.contains("dark");
     setIsDarkMode(isDark);
 
@@ -211,6 +226,14 @@ function NavbarContent() {
   const userDisplayName = profile?.username || user?.user_metadata?.user_name || user?.user_metadata?.full_name || user?.email || "Usuario";
   const mfaSubmitLabel = isVerifyingMfa ? "Verificando..." : "Verificar código";
 
+  useEffect(() => {
+    if (isLoggedIn) {
+      setNavHint(readNavUserHint() || { avatarUrl: userAvatarUrl || null, displayName: userDisplayName });
+    } else if (!authLoading) {
+      setNavHint(null);
+    }
+  }, [authLoading, isLoggedIn, userAvatarUrl, userDisplayName]);
+
   const renderMfaChallengeForm = () => (
     <>
       <div className="flex items-start gap-3 p-3 rounded-xl bg-zinc-100 dark:bg-zinc-800/80 border border-zinc-200 dark:border-zinc-700">
@@ -277,13 +300,30 @@ function NavbarContent() {
 
           {/* User actions desktop */}
           <div className="hidden md:flex items-center relative" ref={loginRef}>
-            <button onClick={handleUserClick} aria-label="Menú de usuario" className={`p-0.5 rounded-full transition-all duration-300 hover:scale-105 flex items-center justify-center overflow-hidden border-2 ${isLoggedIn ? "border-brand-primary" : "bg-brand-primary border-transparent"}`}>
-              {isLoggedIn ? (
-                <BlobatarAvatar src={userAvatarUrl} name={userDisplayName} size={32} rounded="rounded-full" />
-              ) : (
+            {isLoggedIn || (authLoading && navHint) ? (
+              <button
+                onClick={handleUserClick}
+                aria-label="Menú de usuario"
+                className="p-0.5 rounded-full transition-all duration-300 hover:scale-105 flex items-center justify-center overflow-hidden border-2 border-brand-primary"
+              >
+                <BlobatarAvatar
+                  src={isLoggedIn ? userAvatarUrl : navHint.avatarUrl}
+                  name={isLoggedIn ? userDisplayName : navHint.displayName}
+                  size={32}
+                  rounded="rounded-full"
+                />
+              </button>
+            ) : authLoading ? (
+              <div className="w-[40px] h-[40px]" aria-hidden="true" />
+            ) : (
+              <button
+                onClick={handleUserClick}
+                aria-label="Menú de usuario"
+                className="p-0.5 rounded-full transition-all duration-300 hover:scale-105 flex items-center justify-center overflow-hidden border-2 bg-brand-primary border-transparent"
+              >
                 <User className="w-6 h-6 text-white m-0.5" />
-              )}
-            </button>
+              </button>
+            )}
 
             {isLoginOpen && (
               <div className="absolute top-14 right-0 w-80 bg-white dark:bg-zinc-900 rounded-3xl shadow-2xl p-6 z-[110] border border-zinc-200 dark:border-zinc-800 animate-in fade-in slide-in-from-top-4 duration-200">
@@ -459,6 +499,19 @@ function NavbarContent() {
                     >
                       Ver mi perfil
                     </button>
+
+                    {(profile?.role === "admin" || profile?.rol === "admin") && (
+                      <button
+                        onClick={() => {
+                          window.location.href = "/admin/dashboard";
+                          setIsLoginOpen(false);
+                        }}
+                        className="w-full py-2.5 px-3 rounded-xl text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/40 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 border border-indigo-200 dark:border-indigo-800/60 font-bold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                      >
+                        <BarChart3 className="w-4 h-4" />
+                        <span>Dashboard</span>
+                      </button>
+                    )}
 
                     {/* Logout */}
                     <button onClick={handleLogout} className="w-full py-3 text-center rounded-xl text-zinc-600 dark:text-zinc-400 font-bold hover:bg-rose-50 dark:hover:bg-rose-950/40 hover:text-rose-600 dark:hover:text-rose-400 flex items-center justify-center transition-colors cursor-pointer">

@@ -2,6 +2,7 @@
 import "@/styles/global.css";
 import BaseHead from '../../shared/layout/BaseHead.astro';
 import Navbar from '../../shared/layout/Navbar.jsx';
+import NavbarFallback from '../../shared/layout/NavbarFallback.astro';
 import Footer from '../../shared/layout/Footer.jsx';
 import CollectionDetail from '../../features/profiles/components/CollectionDetail.jsx';
 ---
@@ -14,14 +15,53 @@ import CollectionDetail from '../../features/profiles/components/CollectionDetai
     />
 </head>
 <body class="transition-colors duration-300 min-h-screen flex flex-col">
-    <Navbar client:only="react" />
+    <Navbar client:only="react">
+        <div slot="fallback">
+            <NavbarFallback />
+        </div>
+    </Navbar>
 
     <!-- Wrapper normal debajo del navbar con ancho completo -->
     <main class="flex-grow pt-20 pb-5 min-h-[calc(100vh-80px)]">
         <CollectionDetail client:only="react">
-            <div slot="fallback" class="w-full flex flex-col items-center justify-center p-20 animate-pulse text-text-muted">
-                <div class="w-12 h-12 border-4 border-border-subtle border-t-brand-primary dark:border-t-[#f0a262] rounded-full animate-spin mb-4"></div>
-                <p class="font-bold text-sm tracking-widest uppercase text-text-muted">Cargando recetas...</p>
+            <div slot="fallback" class="flex flex-row gap-4 lg:gap-6 relative min-h-[calc(100vh-4rem)] animate-pulse" aria-hidden="true">
+                <aside class="hidden lg:block w-72 shrink-0 p-4 space-y-4">
+                    <div class="h-10 w-full rounded-2xl bg-surface-muted/85"></div>
+                    <div class="h-44 w-full rounded-3xl bg-surface-card border border-border-subtle"></div>
+                    <div class="h-36 w-full rounded-3xl bg-surface-card border border-border-subtle"></div>
+                </aside>
+                <section class="flex-1 px-4 lg:px-6 relative min-h-0 pb-6 space-y-6">
+                    <div class="pt-2">
+                        <div class="p-6 sm:p-7 rounded-3xl bg-surface-card border border-border-subtle shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div class="flex items-center gap-4">
+                                <div class="w-12 h-12 rounded-2xl bg-surface-muted/90 shrink-0"></div>
+                                <div class="space-y-2">
+                                    <div class="w-36 h-3 rounded-full bg-surface-muted/80"></div>
+                                    <div class="w-52 h-7 rounded-xl bg-surface-muted/90"></div>
+                                    <div class="w-64 h-3.5 rounded-md bg-surface-muted/80"></div>
+                                </div>
+                            </div>
+                            <div class="w-24 h-8 rounded-2xl bg-surface-muted/85 shrink-0"></div>
+                        </div>
+                    </div>
+                    <div class="h-12 w-full rounded-2xl bg-surface-card border border-border-subtle"></div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 pb-6">
+                        {[1, 2, 3, 4, 5, 6].map(() => (
+                            <div class="flex flex-col min-h-[440px] bg-surface-card border border-border-subtle rounded-2xl overflow-hidden shadow-sm">
+                                <div class="h-56 w-full bg-surface-muted/80"></div>
+                                <div class="p-5 flex-1 space-y-3">
+                                    <div class="w-3/4 h-6 rounded-lg bg-surface-muted/90"></div>
+                                    <div class="w-full h-3 rounded-lg bg-surface-muted/80"></div>
+                                    <div class="w-5/6 h-3 rounded-lg bg-surface-muted/80"></div>
+                                </div>
+                                <div class="px-5 py-4 border-t border-border-subtle flex items-center justify-between">
+                                    <div class="w-24 h-4 rounded-md bg-surface-muted/85"></div>
+                                    <div class="w-10 h-4 rounded-md bg-surface-muted/85"></div>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </section>
             </div>
         </CollectionDetail>
     </main>

@@ -1,8 +1,9 @@
 ---
 import "@/styles/global.css";
 import Footer from '@/shared/layout/Footer';
-import Navbar from '@/shared/layout/Navbar'
-import UserProfile from '@/features/profiles/components/UserProfile'
+import Navbar from '@/shared/layout/Navbar';
+import NavbarFallback from '@/shared/layout/NavbarFallback.astro';
+import UserProfile from '@/features/profiles/components/UserProfile';
 import BaseHead from '@/shared/layout/BaseHead.astro';
 ---
 
@@ -11,7 +12,11 @@ import BaseHead from '@/shared/layout/BaseHead.astro';
     <BaseHead robots="noindex, nofollow" title="Mi Perfil - ChileBite" description="Visualiza y edita tu perfil de usuario en ChileBite." />
 </head>
 <body class="transition-colors duration-300 min-h-screen flex flex-col">
-    <Navbar client:only="react" />
+    <Navbar client:only="react">
+        <div slot="fallback">
+            <NavbarFallback />
+        </div>
+    </Navbar>
     
     <main class="flex-grow pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
         <UserProfile client:only="react">

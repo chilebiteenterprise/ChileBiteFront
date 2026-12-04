@@ -1,6 +1,7 @@
 ---
 import "@/styles/global.css";
 import Navbar from "@/shared/layout/Navbar";
+import NavbarFallback from "@/shared/layout/NavbarFallback.astro";
 import Footer from "@/shared/layout/Footer";
 import BaseHead from "@/shared/layout/BaseHead.astro";
 import PaymentReturnView from "@/features/payments/components/PaymentReturnView";
@@ -35,7 +36,11 @@ if (Astro.request.method === "POST") {
     />
   </head>
   <body class="transition-colors duration-300 min-h-screen flex flex-col bg-bg-page text-text-main">
-    <Navbar client:only="react" />
+    <Navbar client:only="react">
+      <div slot="fallback">
+        <NavbarFallback />
+      </div>
+    </Navbar>
 
     <main class="flex-grow min-h-[calc(100vh-80px)] pt-24 pb-16">
       <PaymentReturnView
@@ -43,7 +48,22 @@ if (Astro.request.method === "POST") {
         tokenWs={tokenWs}
         tbkToken={tbkToken}
         planHint={planHint}
-      />
+      >
+        <div slot="fallback" class="max-w-xl mx-auto px-4 py-16 animate-pulse" aria-hidden="true">
+          <div class="rounded-3xl bg-zinc-950 border border-zinc-800 overflow-hidden shadow-2xl">
+            <div class="px-6 py-4 bg-zinc-900/70 border-b border-zinc-800 flex items-center justify-between">
+              <div class="h-4 w-56 rounded-md bg-zinc-800"></div>
+              <div class="h-3 w-20 rounded-md bg-zinc-800"></div>
+            </div>
+            <div class="p-10 space-y-5">
+              <div class="w-16 h-16 rounded-2xl bg-zinc-800 mx-auto"></div>
+              <div class="h-6 w-64 rounded-xl bg-zinc-800 mx-auto"></div>
+              <div class="h-4 w-72 rounded-lg bg-zinc-900 mx-auto"></div>
+              <div class="h-28 w-full rounded-2xl bg-zinc-900"></div>
+            </div>
+          </div>
+        </div>
+      </PaymentReturnView>
     </main>
 
     <Footer client:only="react" />

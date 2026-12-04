@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useAuth, AuthProvider } from '@/features/auth/context/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
 import { 
@@ -17,7 +17,49 @@ import {
   ShieldAlert, 
   Lightbulb 
 } from 'lucide-react';
-import { toast } from '@heroui/react';
+import { toast, Skeleton } from '@heroui/react';
+
+function TaxonomyListSkeleton() {
+  return (
+    <div className="space-y-2.5 py-2">
+      {[1, 2, 3, 4, 5, 6].map((item) => (
+        <div key={item} className="flex items-center justify-between p-3 rounded-xl border border-border-subtle/50">
+          <div className="flex items-center gap-3">
+            <Skeleton className="w-8 h-8 rounded-xl shrink-0" />
+            <Skeleton className="w-28 h-4 rounded-md" />
+          </div>
+          <Skeleton className="w-12 h-6 rounded-lg" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function TaxonomyPageSkeleton() {
+  return (
+    <div className="max-w-[1400px] mx-auto w-full px-4 md:px-8 py-8 md:py-12 space-y-8" aria-busy="true" aria-label="Cargando clasificaciones">
+      <div className="flex items-center gap-5 pb-6 border-b border-border-subtle">
+        <Skeleton className="w-12 h-12 rounded-2xl shrink-0" />
+        <div className="space-y-2">
+          <Skeleton className="w-28 h-4 rounded-full" />
+          <Skeleton className="w-64 h-8 rounded-xl" />
+        </div>
+      </div>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {[1, 2, 3].map((col) => (
+          <div key={col} className="h-[520px] rounded-3xl bg-surface-card border border-border-subtle p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <Skeleton className="w-36 h-6 rounded-lg" />
+              <Skeleton className="w-20 h-8 rounded-xl" />
+            </div>
+            <Skeleton className="w-full h-10 rounded-xl" />
+            <TaxonomyListSkeleton />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 function TaxonomiasAdminContent() {
   const { session, profile, loading } = useAuth();
@@ -61,15 +103,21 @@ function TaxonomiasAdminContent() {
     estilovida: { singular: 'Estilo de Vida', plural: 'Estilos de Vida' }
   };
 
+  const hasFetchedRef = useRef(false);
+
   useEffect(() => {
     if (!loading && profile) {
       if (profile.role !== 'admin' && profile.rol !== 'admin') {
         window.location.href = '/';
+        return;
+      }
+      if (!hasFetchedRef.current) {
+        hasFetchedRef.current = true;
+        fetchData();
       }
     } else if (!loading && !session) {
       window.location.href = '/auth/login';
     }
-    fetchData();
   }, [profile, session, loading]);
 
   const fetchData = async () => {
@@ -268,14 +316,7 @@ function TaxonomiasAdminContent() {
   }, [deleteModal, paises, tiposPlato, estilosVida]);
 
   if (loading) {
-    return (
-      <div className="min-h-[60vh] flex items-center justify-center">
-        <div className="flex flex-col items-center gap-3">
-          <div className="w-10 h-10 border-4 border-brand-primary border-t-transparent rounded-full animate-spin"></div>
-          <p className="font-bold text-text-muted">Verificando credenciales de administrador...</p>
-        </div>
-      </div>
-    );
+    return <TaxonomyPageSkeleton />;
   }
 
   return (
@@ -360,7 +401,7 @@ function TaxonomiasAdminContent() {
           {/* Scrollable Container Individual */}
           <div className="flex-1 overflow-y-auto custom-scrollbar p-3 divide-y divide-border-subtle/60">
             {isDataLoading ? (
-              <div className="p-8 text-center text-xs text-text-muted animate-pulse">Cargando países...</div>
+              <TaxonomyListSkeleton />
             ) : filteredPaises.length === 0 ? (
               <div className="p-8 text-center text-xs text-text-subtle">
                 {searchPais ? 'No se encontraron países con ese nombre.' : 'No hay países registrados.'}
@@ -443,7 +484,7 @@ function TaxonomiasAdminContent() {
           {/* Scrollable Container Individual */}
           <div className="flex-1 overflow-y-auto custom-scrollbar p-3 divide-y divide-border-subtle/60">
             {isDataLoading ? (
-              <div className="p-8 text-center text-xs text-text-muted animate-pulse">Cargando tipos de plato...</div>
+              <TaxonomyListSkeleton />
             ) : filteredTiposPlato.length === 0 ? (
               <div className="p-8 text-center text-xs text-text-subtle">
                 {searchTipoPlato ? 'No se encontraron tipos con ese nombre.' : 'No hay tipos registrados.'}
@@ -521,7 +562,7 @@ function TaxonomiasAdminContent() {
           {/* Scrollable Container Individual */}
           <div className="flex-1 overflow-y-auto custom-scrollbar p-3 divide-y divide-border-subtle/60">
             {isDataLoading ? (
-              <div className="p-8 text-center text-xs text-text-muted animate-pulse">Cargando estilos de vida...</div>
+              <TaxonomyListSkeleton />
             ) : filteredEstilosVida.length === 0 ? (
               <div className="p-8 text-center text-xs text-text-subtle">
                 {searchEstiloVida ? 'No se encontraron estilos con ese nombre.' : 'No hay estilos registrados.'}

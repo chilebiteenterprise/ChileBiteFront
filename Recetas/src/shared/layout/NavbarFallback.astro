@@ -1,0 +1,117 @@
+<nav id="cb-navbar-fallback" class="fixed top-0 left-0 right-0 z-[100] bg-white/90 dark:bg-zinc-950/90 backdrop-blur-md border-b border-zinc-200/40 dark:border-white/5">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="flex items-center justify-between h-20">
+      {/* Logo */}
+      <a href="/" class="flex items-center space-x-3 group cursor-pointer" aria-label="ChileBite Inicio">
+        <div class="relative">
+          <div class="absolute inset-0 rounded-full opacity-20 bg-brand-primary"></div>
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="w-8 h-8 relative z-10 text-brand-primary dark:text-[#f0a262]"
+            aria-hidden="true"
+          >
+            <path d="M17 21a1 1 0 0 0 1-1v-5.35c0-.457.316-.844.727-1.041a4 4 0 0 0-2.134-7.589 5 5 0 0 0-9.186 0 4 4 0 0 0-2.134 7.588c.411.198.727.585.727 1.041V20a1 1 0 0 0 1 1Z" />
+            <path d="M6 17h12" />
+          </svg>
+        </div>
+        <span class="text-2xl font-bold tracking-tight text-brand-primary dark:text-white">
+          Chilebite
+        </span>
+      </a>
+
+      {/* Desktop nav */}
+      <div class="hidden md:flex items-center space-x-1">
+        <a href="/recipes" class="px-4 py-2 rounded-lg group">
+          <div class="flex items-center space-x-2">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="w-5 h-5 text-zinc-600 dark:text-zinc-300"
+              aria-hidden="true"
+            >
+              <path d="M12 7v14" />
+              <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" />
+            </svg>
+            <span class="font-medium text-zinc-700 dark:text-zinc-200">Recetas</span>
+          </div>
+        </a>
+
+        <a href="/marketplace" class="px-4 py-2 rounded-lg group">
+          <div class="flex items-center space-x-2">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="w-5 h-5 text-zinc-600 dark:text-zinc-300"
+              aria-hidden="true"
+            >
+              <path d="M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5" />
+              <path d="M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244" />
+              <path d="M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05" />
+            </svg>
+            <span class="font-medium text-zinc-700 dark:text-zinc-200">Marketplace</span>
+          </div>
+        </a>
+      </div>
+
+      {/* Espacio reservado de usuario sin ícono falso mientras hidrata */}
+      <div id="cb-nav-fallback-user" class="hidden md:flex items-center w-[40px] h-[40px] justify-center"></div>
+
+      {/* Mobile menu button */}
+      <div class="md:hidden p-2 rounded-lg text-zinc-800 dark:text-zinc-100" aria-label="Menú móvil">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          class="w-7 h-7"
+          aria-hidden="true"
+        >
+          <path d="M4 5h16" />
+          <path d="M4 12h16" />
+          <path d="M4 19h16" />
+        </svg>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<script is:inline>
+  (() => {
+    try {
+      const raw = localStorage.getItem('chilebite_nav_hint');
+      if (!raw) return;
+      const hint = JSON.parse(raw);
+      const container = document.getElementById('cb-nav-fallback-user');
+      if (!container || !hint?.avatarUrl) return;
+      const url = String(hint.avatarUrl).trim();
+      if (!/^https?:\/\/|^\//i.test(url)) return;
+      const frame = document.createElement('div');
+      frame.className = 'p-0.5 rounded-full flex items-center justify-center overflow-hidden border-2 border-brand-primary';
+      const img = document.createElement('img');
+      img.src = url;
+      img.alt = hint.displayName || 'Avatar';
+      img.width = 32;
+      img.height = 32;
+      img.className = 'w-8 h-8 rounded-full object-cover';
+      frame.appendChild(img);
+      container.replaceChildren(frame);
+    } catch {
+      // ignorar si localStorage no está disponible
+    }
+  })();
+</script>

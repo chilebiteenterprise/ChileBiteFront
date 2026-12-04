@@ -40,7 +40,18 @@ export default defineConfig({
   vite: {
     plugins: [tailwindcss()],
     optimizeDeps: {
-      include: ['dompurify', '@heroui/react', '@heroui/toast', 'lucide-react', '@supabase/supabase-js', 'maplibre-gl', '@blobatar/react'],
+      include: [
+        'dompurify',
+        '@heroui/react',
+        '@heroui/toast',
+        'lucide-react',
+        '@supabase/supabase-js',
+        'maplibre-gl',
+        '@blobatar/react',
+        'clsx',
+        'tailwind-merge',
+        'framer-motion',
+      ],
     },
   },
 

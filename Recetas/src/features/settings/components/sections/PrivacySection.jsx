@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from "react";
-import { Lock, Eye, EyeOff, Loader, Download, MapPin, Locate, Navigation } from "lucide-react";
+import { Skeleton } from "@heroui/react";
+import { Lock, Eye, EyeOff, Download, MapPin, Locate, Navigation } from "lucide-react";
 import { toast } from "@heroui/react";
 import { supabase } from '@/lib/supabaseClient';
-import { Section, Row, BRAND } from "./SettingsShared";
+import { Section, Row } from "./SettingsShared";
 import {
   isLocationSavingEnabled,
   setLocationSavingPreference,
@@ -180,7 +181,7 @@ export function PrivacySection({ user, profile }) {
             <p className="text-xs text-text-muted dark:text-zinc-400 mt-0.5">Permitir que otros vean tus recetas guardadas</p>
           </div>
           {loadingCols ? (
-            <Loader className="w-5 h-5 animate-spin text-text-muted dark:text-zinc-500" />
+            <Skeleton className="h-6 w-11 rounded-full shrink-0" />
           ) : (
             <button
               type="button"

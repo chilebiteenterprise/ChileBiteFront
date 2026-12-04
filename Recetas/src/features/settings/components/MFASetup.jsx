@@ -1,12 +1,10 @@
 import { useState, useEffect } from "react";
 import {
-  ShieldCheck, Smartphone, KeyRound, Copy, CheckCircle2,
+  ShieldCheck, Copy, CheckCircle2,
   Loader, X, AlertCircle, ShieldOff, ChevronRight, RefreshCw
 } from "lucide-react";
 import { supabase } from "@/lib/supabaseClient";
-import { toast } from "@heroui/react";
-
-const BRAND = "#b08968";
+import { toast, Skeleton } from "@heroui/react";
 
 /**
  * MFASetup — Wizard de 3 pasos para activar/desactivar TOTP 2FA con Supabase.
@@ -188,9 +186,9 @@ export default function MFASetup() {
   // ── Render ────────────────────────────────────────────────────────────────
   if (isLoading) {
     return (
-      <div className="flex items-center gap-3 py-4">
-        <Loader className="w-4 h-4 animate-spin" style={{ color: BRAND }} />
-        <span className="text-sm text-default-500">Verificando estado del 2FA...</span>
+      <div className="py-2 space-y-2.5">
+        <Skeleton className="h-12 w-full rounded-2xl" />
+        <Skeleton className="h-9 w-40 rounded-xl" />
       </div>
     );
   }
