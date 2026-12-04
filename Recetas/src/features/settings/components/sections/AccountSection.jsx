@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Mail } from "lucide-react";
 import { toast } from "@heroui/react";
 import { supabase } from '@/lib/supabaseClient';
-import { Section, InfoRow, Row, SubmitBtn, BRAND } from "./SettingsShared";
+import { Section, InfoRow, Row, SubmitBtn } from "./SettingsShared";
 
 export function AccountSection({ user }) {
   const [emailForm, setEmailForm] = useState({ email: "" });

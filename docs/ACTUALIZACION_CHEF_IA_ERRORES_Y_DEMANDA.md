@@ -10,7 +10,7 @@
 - `Recetas/src/features/macros/MacroCalculator.jsx`
 - `Recetas/src/features/admin/components/IngredientManager.jsx`
 - `Recetas/tests/copilot.test.mjs`
-- `supabase_ingredient_requests_migration.sql`
+- Tabla Supabase `public.ingredient_requests`
 
 **Fecha:** Diciembre 2026
 
@@ -59,7 +59,7 @@ flowchart TD
   - `FormattedChatText` renderiza Markdown básico (`**negritas**`, `*cursivas*`, `` `código` ``, encabezados y listas) usando nodos React seguros.
   - Al cargar una receta en un plato que ya tiene ingredientes (`currentItemsCount > 0`), el usuario puede elegir **Reemplazar plato**, **Agregar al plato** o **Cancelar**, y las unidades pasan por `getAvailableUnitsForIngredient` de `unitRules.js`.
 
-### 2.4 Telemetría de Ingredientes Faltantes ([supabase_ingredient_requests_migration.sql](file:///c:/Users/chrys/Documents/Github/ChileBite/ChileBiteFront/supabase_ingredient_requests_migration.sql) e [IngredientManager.jsx](file:///c:/Users/chrys/Documents/Github/ChileBite/ChileBiteFront/Recetas/src/features/admin/components/IngredientManager.jsx))
+### 2.4 Telemetría de Ingredientes Faltantes (`public.ingredient_requests` e [IngredientManager.jsx](file:///c:/Users/chrys/Documents/Github/ChileBite/ChileBiteFront/Recetas/src/features/admin/components/IngredientManager.jsx))
 - La tabla `public.ingredient_requests` (con `GRANT SELECT, INSERT, UPDATE TO authenticated` y RLS) acumula las solicitudes únicas por `nombre_normalizado`.
 - El panel `/admin/ingredient-manager` muestra permanentemente la sección **"Ingredientes solicitados en Chef IA"** con botón **Actualizar**, acción **Crear con IA** (que abre el modal y autocompleta macros) y actualización automática a `'agregado'` cuando el administrador guarda el ingrediente.
 
@@ -69,4 +69,4 @@ flowchart TD
 
 - **Suite automatizada (`npm test` en `Recetas/`):** `18/18` pruebas aprobadas en [copilot.test.mjs](file:///c:/Users/chrys/Documents/Github/ChileBite/ChileBiteFront/Recetas/tests/copilot.test.mjs) (con mocks de `fetch` para Gemini y Supabase).
 - **Compilación (`npm run build`):** `astro build` completado con código `0`.
-- **Migración requerida en Supabase:** ejecutar [supabase_ingredient_requests_migration.sql](file:///c:/Users/chrys/Documents/Github/ChileBite/ChileBiteFront/supabase_ingredient_requests_migration.sql) en el SQL Editor para habilitar la persistencia en `public.ingredient_requests` (el chat degrada sin errores si aún no se ejecuta).
+- **Persistencia en Supabase:** requiere la tabla `public.ingredient_requests` habilitada en Supabase (el chat degrada sin errores si no está disponible).

@@ -1,7 +1,6 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { ShoppingCart, ChevronLeft, ChevronRight, ArrowRight } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { Skeleton } from '@heroui/react';
 
 /**
  * PRODUCTOS RECOMENDADOS (ChileBite Affiliate System)

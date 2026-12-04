@@ -107,38 +107,6 @@ export async function updateProfile(userId, fields) {
 }
 
 // -------------------------------------------------------
-// AVATAR
-// -------------------------------------------------------
-
-/**
- * Sube un avatar al bucket 'avatars' de Supabase Storage y retorna la URL pública.
- * Requiere que el bucket 'avatars' exista y sea público en Supabase Storage.
- *
- * @param {string} userId - UUID del usuario
- * @param {File} file - Archivo de imagen
- * @returns {string} URL pública del avatar
- */
-export async function uploadAvatar(userId, file) {
-  const ext = file.name.split('.').pop();
-  const filePath = `${userId}/avatar.${ext}`;
-
-  // upsert:true sobreescribe el avatar anterior del mismo usuario
-  const { error: uploadError } = await supabase.storage
-    .from('avatars')
-    .upload(filePath, file, { cacheControl: '3600', upsert: true });
-
-  if (uploadError) {
-    throw new Error(
-      "Error al subir el avatar. Verifica que el bucket 'avatars' exista y sea público. Detalle: " +
-        uploadError.message
-    );
-  }
-
-  const { data } = supabase.storage.from('avatars').getPublicUrl(filePath);
-  return data.publicUrl;
-}
-
-// -------------------------------------------------------
 // ELIMINACIÓN DE CUENTA
 // -------------------------------------------------------
 

@@ -64,12 +64,3 @@ export function getVideoEmbedInfo(url) {
     embedUrl: url,
   };
 }
-
-/**
- * Mantiene compatibilidad con consumidores antiguos que solo esperaban la URL
- * lista para colocarla dentro de un <iframe>.
- */
-export function getEmbedUrl(url) {
-  const info = getVideoEmbedInfo(url);
-  return info?.embedUrl || null;
-}

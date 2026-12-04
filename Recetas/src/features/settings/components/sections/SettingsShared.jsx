@@ -1,8 +1,7 @@
 import React, { useState } from "react";
-import { ChevronRight, Eye, EyeOff, Loader } from "lucide-react";
+import { ChevronRight, Loader } from "lucide-react";
 
 export const BRAND = "#7a461b";
-export const BRAND_DARK = "#f0a262";
 
 /* ─── Section wrapper ─── */
 export function Section({ title, children }) {

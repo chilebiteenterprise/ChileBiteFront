@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { MessageSquare, Send, MessageCircle, Trash2, Edit3, Check, X, ShieldCheck, CornerUpLeft, Filter, Clock, Users, ThumbsUp, EyeOff, Eye, Ban } from 'lucide-react';
+import { MessageSquare, Send, MessageCircle, Trash2, Edit3, Check, X, ShieldCheck, CornerUpLeft, Clock, Users, ThumbsUp, EyeOff, Eye, Ban } from 'lucide-react';
 import { useAuth, AuthProvider } from '@/features/auth/context/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
 import { useRateLimit } from '@/hooks/useRateLimit';
-import { toast } from "@heroui/react";
+import { toast, Skeleton } from "@heroui/react";
 import BlobatarAvatar, { isPlaceholderAvatar } from '@/shared/ui/BlobatarAvatar';
 
 function getTimeAgo(dateString) {
@@ -737,9 +737,20 @@ function CommentSectionContent({ recipeId }) {
                 )}
 
                 {isLoading ? (
-                    <div className="text-center py-16">
-                        <div className="inline-block animate-spin rounded-full h-10 w-10 border-3 border-border-subtle border-t-brand-primary"></div>
-                        <p className="mt-4 text-text-muted font-medium animate-pulse">Cargando experiencias...</p>
+                    <div className="space-y-4">
+                        {[1, 2, 3].map((idx) => (
+                            <div key={idx} className="p-5 rounded-3xl bg-surface-card border border-border-subtle space-y-3">
+                                <div className="flex items-center gap-3">
+                                    <Skeleton className="w-10 h-10 rounded-full shrink-0" />
+                                    <div className="space-y-1.5 flex-1">
+                                        <Skeleton className="w-36 h-4 rounded-md" />
+                                        <Skeleton className="w-24 h-3 rounded-full" />
+                                    </div>
+                                </div>
+                                <Skeleton className="w-full h-3.5 rounded-md" />
+                                <Skeleton className="w-3/4 h-3.5 rounded-md" />
+                            </div>
+                        ))}
                     </div>
                 ) : organizedComments.length === 0 ? (
                     <div className="text-center py-16 px-4 border border-dashed border-border-subtle rounded-3xl bg-surface-muted/20">

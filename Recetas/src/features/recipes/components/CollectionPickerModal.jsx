@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Modal, Button, Input, Checkbox, toast, Spinner } from "@heroui/react";
-import { FolderPlus, Bookmark, X, Plus } from "lucide-react";
+import { Bookmark, X, Plus } from "lucide-react";
 import { getCollectionsWithRecipeStatus, createCollection, toggleRecipeInCollection } from "@/lib/collectionService";
 import { useAuth } from "@/features/auth/context/AuthContext";
 

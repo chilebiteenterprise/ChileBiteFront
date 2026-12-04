@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Bell, Heart, Mail, Loader, ShieldAlert, X } from "lucide-react";
+import { Bell, Heart, Mail, ShieldAlert, X } from "lucide-react";
 import { toast } from "@heroui/react";
 import { supabase } from '@/lib/supabaseClient';
 import { Section, Row } from "./SettingsShared";
