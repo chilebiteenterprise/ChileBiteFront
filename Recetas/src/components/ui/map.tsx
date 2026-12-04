@@ -18,7 +18,7 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import { X, Minus, Plus, Locate, Maximize, Loader2 } from "lucide-react";
+import { X, Minus, Plus, Locate, Maximize, Loader2, MapPin } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
@@ -251,7 +251,44 @@ type MapProps = {
   onViewportChange?: (viewport: MapViewport) => void;
   /** Show a loading indicator on the map */
   loading?: boolean;
+  /** Optional fallback UI rendered when WebGL2 is unavailable or map initialization fails */
+  fallback?: ReactNode;
 } & Omit<MapLibreGL.MapOptions, "container" | "style">;
+
+function hasWebGL2Support(): boolean {
+  if (typeof window === "undefined" || typeof document === "undefined") {
+    return false;
+  }
+  if (!window.WebGL2RenderingContext) {
+    return false;
+  }
+  try {
+    const canvas = document.createElement("canvas");
+    return Boolean(
+      canvas.getContext("webgl2", { failIfMajorPerformanceCaveat: false }),
+    );
+  } catch {
+    return false;
+  }
+}
+
+function DefaultMapFallback() {
+  return (
+    <div className="flex h-full w-full flex-col items-center justify-center gap-3 rounded-xl border border-border-subtle bg-surface-card p-6 text-center">
+      <div className="flex h-12 w-12 items-center justify-center rounded-full border border-border-subtle bg-surface-bg text-primary-brand shadow-xs">
+        <MapPin className="h-5 w-5" />
+      </div>
+      <div className="max-w-sm space-y-1">
+        <p className="text-sm font-bold text-text-main">
+          Vista interactiva de mapa no disponible
+        </p>
+        <p className="text-xs leading-relaxed text-text-muted">
+          Tu navegador tiene desactivada la aceleración gráfica WebGL2 requerida por el mapa interactivo.
+        </p>
+      </div>
+    </div>
+  );
+}
 
 function DefaultLoader() {
   return (
@@ -286,6 +323,7 @@ const Map = forwardRef<MapRef, MapProps>(function Map(
     viewport,
     onViewportChange,
     loading = false,
+    fallback,
     ...props
   },
   ref,
@@ -295,6 +333,7 @@ const Map = forwardRef<MapRef, MapProps>(function Map(
   const [mapInstance, setMapInstance] = useState<MapLibreGL.Map | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
   const [isStyleLoaded, setIsStyleLoaded] = useState(false);
+  const [mapError, setMapError] = useState<string | null>(null);
   const [pendingStyle, setPendingStyle] = useState<MapStyleOption | null>(null);
   const currentStyleRef = useRef<MapStyleOption | null>(null);
   const styleSwapInFlightRef = useRef(false);
@@ -333,6 +372,11 @@ const Map = forwardRef<MapRef, MapProps>(function Map(
 
   // Initialize the map once maplibre-gl has loaded
   useEffect(() => {
+    if (!hasWebGL2Support()) {
+      setMapError("WebGL2 no disponible en este navegador");
+      return;
+    }
+
     let cancelled = false;
     let map: MapLibreGL.Map | undefined;
 
@@ -358,7 +402,10 @@ const Map = forwardRef<MapRef, MapProps>(function Map(
           ...props,
           ...viewport,
         });
-        if (!instance.painter) throw new lib.GPUInitializationError({}, null);
+        if (!instance.painter) {
+          instance.remove?.();
+          throw new lib.GPUInitializationError({}, null);
+        }
         map = instance;
 
         // Track load state
@@ -377,12 +424,13 @@ const Map = forwardRef<MapRef, MapProps>(function Map(
         setMapLib(lib);
         setMapInstance(instance);
       })
-      // Rethrow during render so an error boundary catches it
       .catch((error) => {
         if (cancelled) return;
-        setMapInstance(() => {
-          throw error;
-        });
+        const message =
+          error instanceof Error
+            ? error.message
+            : "No se pudo inicializar el mapa";
+        setMapError(message);
       });
 
     return () => {
@@ -471,9 +519,15 @@ const Map = forwardRef<MapRef, MapProps>(function Map(
         ref={containerRef}
         className={cn("relative h-full w-full", className)}
       >
-        {(!isLoaded || loading) && <DefaultLoader />}
-        {/* SSR-safe: children render only when map is loaded on client */}
-        {mapInstance && children}
+        {mapError ? (
+          fallback ?? <DefaultMapFallback />
+        ) : (
+          <>
+            {(!isLoaded || loading) && <DefaultLoader />}
+            {/* SSR-safe: children render only when map is loaded on client */}
+            {mapInstance && children}
+          </>
+        )}
       </div>
     </MapContext.Provider>
   );

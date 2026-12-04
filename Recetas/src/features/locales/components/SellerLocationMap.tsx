@@ -6,7 +6,6 @@ import {
   Compass,
   Locate,
   Clock,
-  Sparkles,
   ExternalLink,
   Star,
   Leaf,
@@ -14,8 +13,6 @@ import {
   Wheat,
   Milk,
   Store,
-  Layers,
-  ShieldCheck,
   MessageCircle
 } from 'lucide-react';
 import {
@@ -27,6 +24,7 @@ import {
   MapControls,
   type MapRef
 } from '@/components/ui/map';
+import { LeafletLocaleMap } from './LeafletLocaleMap';
 import { locales, type Locale } from '../data/locales';
 import {
   calculateHaversineDistance,
@@ -202,6 +200,18 @@ export const SellerLocationMap: React.FC<SellerLocationMapProps> = ({ currentLoc
               className="w-full h-full"
               center={[currentLocale.lng, currentLocale.lat]}
               zoom={14}
+              fallback={
+                <LeafletLocaleMap
+                  locales={[currentLocale, ...nearbyLocales]}
+                  center={[currentLocale.lng, currentLocale.lat]}
+                  zoom={14}
+                  userLocation={userLocation}
+                  highlightedLocaleId={currentLocale.id}
+                  selectedLocale={selectedPopupLocale}
+                  onSelectLocale={(loc) => setSelectedPopupLocale(loc)}
+                  showCatalogActionInCurrentTab
+                />
+              }
             >
               <MapControls
                 position="top-right"

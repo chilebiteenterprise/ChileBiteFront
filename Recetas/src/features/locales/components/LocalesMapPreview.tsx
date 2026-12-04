@@ -13,7 +13,6 @@ import {
   Wheat,
   Milk,
   Store,
-  Layers,
   Compass,
   MessageCircle
 } from 'lucide-react';
@@ -26,6 +25,7 @@ import {
   MapControls,
   type MapRef
 } from '@/components/ui/map';
+import { LeafletLocaleMap } from './LeafletLocaleMap';
 import { locales, type Locale } from '../data/locales';
 import {
   calculateHaversineDistance,
@@ -76,17 +76,13 @@ export const LocalesMapPreview: React.FC<LocalesMapPreviewProps> = ({
   const containerRef = useRef<HTMLDivElement>(null);
 
   const mergedLocales = useMemo(() => {
-    const map = new Map<string, Locale>();
     const byId = new globalThis.Map<string, Locale>();
     extraLocales.forEach((loc) => {
-      if (loc?.id) map.set(loc.id, loc);
       if (loc?.id) byId.set(loc.id, loc);
     });
     locales.forEach((loc) => {
-      if (!map.has(loc.id)) map.set(loc.id, loc);
       if (!byId.has(loc.id)) byId.set(loc.id, loc);
     });
-    return Array.from(map.values());
     return Array.from(byId.values());
   }, [extraLocales]);
 
@@ -348,7 +344,28 @@ export const LocalesMapPreview: React.FC<LocalesMapPreviewProps> = ({
               ? [userLocation.lng, userLocation.lat]
               : [REGION_CENTERS["Todas"].lng, REGION_CENTERS["Todas"].lat]
           }
-          zoom={userLocation ? 13 : 11}
+          zoom={userLocation ? 13 : (REGION_CENTERS[selectedRegion] || REGION_CENTERS["Todas"]).zoom}
+          fallback={
+            <LeafletLocaleMap
+              locales={filteredLocales}
+              center={
+                userLocation && selectedRegion === "Todas"
+                  ? [userLocation.lng, userLocation.lat]
+                  : [
+                      (REGION_CENTERS[selectedRegion] || REGION_CENTERS["Todas"]).lng,
+                      (REGION_CENTERS[selectedRegion] || REGION_CENTERS["Todas"]).lat,
+                    ]
+              }
+              zoom={
+                userLocation && selectedRegion === "Todas"
+                  ? 13
+                  : (REGION_CENTERS[selectedRegion] || REGION_CENTERS["Todas"]).zoom
+              }
+              userLocation={userLocation}
+              selectedLocale={selectedLocale}
+              onSelectLocale={(loc) => setSelectedLocaleId?.(loc ? loc.id : null)}
+            />
+          }
         >
           {/* Default MapLibre Controls (Zoom, Compass, Fullscreen) */}
           <MapControls
