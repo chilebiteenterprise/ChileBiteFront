@@ -5,6 +5,7 @@ import { Sparkles, ShieldCheck, AlertCircle, RotateCcw } from 'lucide-react';
 import { toast } from '@heroui/react';
 import { WebpayCheckoutModal } from '@/features/payments/components/WebpayCheckoutModal';
 import { getAvailableUnitsForIngredient } from '@/shared/utils/unitRules';
+import { trackAnalyticsEvent } from '@/lib/analyticsClient';
 import {
   COPILOT_MESSAGES,
   cleanIngredientQuery,
@@ -342,6 +343,12 @@ export default function CopilotChat({
     }
 
     setLoading(true);
+    trackAnalyticsEvent({
+      eventType: 'copilot_interaction',
+      dedupeKey: 'copilot_interaction',
+      metadata: { action: 'send_prompt' },
+      token: session?.access_token,
+    });
     const { signal, cleanup } = createClientTimeoutSignal(25000);
 
     try {
@@ -549,6 +556,13 @@ export default function CopilotChat({
           onAdd(item.foundIng, item.qty, item.unit);
         }
       }
+
+      trackAnalyticsEvent({
+        eventType: 'copilot_interaction',
+        dedupeKey: 'copilot_apply_recipe',
+        metadata: { action: 'apply_recipe', mode, recipeName: recipe.nombre },
+        token: session?.access_token,
+      });
 
       if (missingIngredients.length > 0) {
         const partialMsg = formatMissingIngredientsMessage(missingIngredients, {

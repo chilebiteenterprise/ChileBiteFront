@@ -1,0 +1,32 @@
+---
+import "@/styles/global.css";
+import Footer from '@/shared/layout/Footer';
+import Navbar from '@/shared/layout/Navbar';
+import NavbarFallback from '@/shared/layout/NavbarFallback.astro';
+import AdminDashboardComponent from '@/features/admin/components/AdminDashboard';
+import DashboardFallback from '@/features/admin/components/DashboardFallback.astro';
+import BaseHead from '@/shared/layout/BaseHead.astro';
+---
+
+<html lang="es">
+  <head>
+    <BaseHead robots="noindex, nofollow" title="Dashboard - ChileBite" description="Panel de control, analíticas e historiales de ChileBite." />
+  </head>
+  <body class="bg-bg-page text-text-main transition-colors duration-300 overflow-x-hidden min-h-screen flex flex-col">
+    <Navbar client:only="react">
+      <div slot="fallback">
+        <NavbarFallback />
+      </div>
+    </Navbar>
+    <main class="flex-grow pt-20 pb-8 min-h-[calc(100vh-80px)]">
+      <div class="py-4">
+        <AdminDashboardComponent client:only="react">
+          <div slot="fallback">
+            <DashboardFallback />
+          </div>
+        </AdminDashboardComponent>
+      </div>
+    </main>
+    <Footer />
+  </body>
+</html>

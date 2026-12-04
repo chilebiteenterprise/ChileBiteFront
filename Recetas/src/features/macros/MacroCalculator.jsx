@@ -4,8 +4,10 @@ import { motion, AnimatePresence } from "framer-motion";
 import { supabase } from '@/lib/supabaseClient';
 import CopilotChat from './CopilotChat';
 import { Sparkles } from 'lucide-react';
-import { AuthProvider } from '@/features/auth/context/AuthContext';
+import { AuthProvider, useAuth } from '@/features/auth/context/AuthContext';
 import { ALL_UNIT_OPTIONS, getAvailableUnitsForIngredient } from '@/shared/utils/unitRules';
+import { trackAnalyticsEvent } from '@/lib/analyticsClient';
+import FeedbackBanner from '@/shared/ui/FeedbackBanner';
 
 const normalize = (s = "") =>
   s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -500,17 +502,47 @@ function IngredientRow({ item, index = 0, totalCount = 1, onUpdateQuantity, onUp
 let _uid = 0;
 const nextUid = () => ++_uid;
 
+const CALC_ING_CACHE_KEY = "chilebite_calc_ingredients_v1";
+const CALC_ING_TTL_MS = 10 * 60 * 1000;
+
+function readCachedCalcIngredients() {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.sessionStorage.getItem(CALC_ING_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed?.items) || Date.now() - (parsed?.ts || 0) > CALC_ING_TTL_MS) {
+      return null;
+    }
+    return parsed.items;
+  } catch {
+    return null;
+  }
+}
+
 function MacroCalculatorInner() {
-  const [allIngredients, setAllIngredients] = useState([]);
-  const [loadingIngredients, setLoadingIngredients] = useState(true);
+  const { session } = useAuth();
+  const [cachedInitial] = useState(() => readCachedCalcIngredients());
+  const [allIngredients, setAllIngredients] = useState(() => cachedInitial || []);
+  const [loadingIngredients, setLoadingIngredients] = useState(!cachedInitial);
   const [selectedItems, setSelectedItems] = useState([]);
   const [isCopilotOpen, setIsCopilotOpen] = useState(false);
   const [recipeName, setRecipeName] = useState(null);
   const [recipeSteps, setRecipeSteps] = useState([]);
   const [completedSteps, setCompletedSteps] = useState({});
 
-  // Load ingredient catalogue from Supabase
+  const trackCalcAction = (action) => {
+    trackAnalyticsEvent({
+      eventType: 'calculator_interaction',
+      dedupeKey: 'calc_interaction',
+      metadata: { action },
+      token: session?.access_token,
+    });
+  };
+
+  // Load ingredient catalogue from Supabase (usando caché breve si ya está en sesión)
   useEffect(() => {
+    if (cachedInitial) return;
     setLoadingIngredients(true);
     supabase
       .from('core_ingrediente')
@@ -518,29 +550,42 @@ function MacroCalculatorInner() {
       .order('nombre')
       .limit(1000)
       .then(({ data, error }) => {
-        if (!error && data) setAllIngredients(data);
+        if (!error && data) {
+          setAllIngredients(data);
+          try {
+            window.sessionStorage.setItem(
+              CALC_ING_CACHE_KEY,
+              JSON.stringify({ ts: Date.now(), items: data })
+            );
+          } catch {
+            // ignorar límite de cuota
+          }
+        }
       })
       .catch(console.error)
       .finally(() => setLoadingIngredients(false));
-  }, []);
+  }, [cachedInitial]);
 
   const handleAdd = (ing, cantidad = 100, unidad = 'g') => {
     setSelectedItems((prev) => [
       ...prev,
       { cantidad, unidad, ...ing, _uid: nextUid() },
     ]);
+    trackCalcAction('add_ingredient');
   };
 
   const handleUpdateQuantity = (uid, cantidad) => {
     setSelectedItems((prev) =>
       prev.map((i) => (i._uid === uid ? { ...i, cantidad } : i))
     );
+    trackCalcAction('update_quantity');
   };
 
   const handleUpdateUnit = (uid, unidad) => {
     setSelectedItems((prev) =>
       prev.map((i) => (i._uid === uid ? { ...i, unidad } : i))
     );
+    trackCalcAction('update_unit');
   };
 
   const handleRemove = (uid) => {
@@ -816,6 +861,19 @@ function MacroCalculatorInner() {
             })}
           </div>
         </div>
+      )}
+
+      {/* Encuesta de opinión post-interacción */}
+      {(selectedItems.length > 0 || recipeSteps.length > 0) && (
+        <FeedbackBanner
+          context={recipeName ? 'copilot' : 'calculator'}
+          userId={session?.user?.id || null}
+          token={session?.access_token}
+          recipeName={recipeName || null}
+          title="¿Qué te pareció la calculadora?"
+          subtitle="Tu opinión es muy valiosa para seguir mejorando esta herramienta."
+          className="mt-8"
+        />
       )}
 
       {/* Floating Copilot Toggle Button */}

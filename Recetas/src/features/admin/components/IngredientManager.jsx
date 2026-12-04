@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useAuth, AuthProvider } from '@/features/auth/context/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
 import { cleanIngredientQuery, sanitizeCopilotErrorMessage } from '@/shared/utils/copilotHelpers';
-import { toast, Modal, Button, Select, ListBox, Label } from "@heroui/react";
+import { toast, Modal, Select, ListBox, Label, Skeleton } from "@heroui/react";
 import {
     ArrowLeft,
     Search,
@@ -16,14 +16,12 @@ import {
     CheckCircle2,
     ChevronLeft,
     ChevronRight,
-    ChevronDown,
     Apple,
     Carrot,
     Beef,
     Fish,
     Milk,
     Wheat,
-    UtensilsCrossed,
     Utensils,
     Droplets,
     Flame,
@@ -40,7 +38,8 @@ import {
     Coffee,
     Wand2,
     Info,
-    RefreshCw
+    RefreshCw,
+    BarChart3
 } from 'lucide-react';
 
 export const INGREDIENT_CATEGORIES = [
@@ -246,12 +245,98 @@ export const getTipoMedida = (item) => {
     return 'peso';
 };
 
+const isMissingMacros = (ing) =>
+    ing?.calorias_por_100g == null ||
+    ing?.proteinas_por_100g == null ||
+    ing?.carbohidratos_por_100g == null ||
+    ing?.grasas_por_100g == null;
+
+const isMissingUnitWeight = (ing) =>
+    ing?.tipo_medida === 'unidad' && !(Number(ing?.peso_por_unidad_gramos) > 0);
+
+function IngredientManagerSkeleton() {
+    return (
+        <div className="max-w-[1280px] mx-auto w-full px-4 md:px-8 py-6 md:py-10 space-y-8" aria-busy="true" aria-label="Cargando ingredientes">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div className="flex items-center gap-4">
+                    <Skeleton className="w-11 h-11 rounded-2xl shrink-0" />
+                    <div className="space-y-2">
+                        <Skeleton className="w-56 h-8 rounded-xl" />
+                        <Skeleton className="w-72 h-3.5 rounded-lg" />
+                    </div>
+                </div>
+                <div className="flex items-center gap-2.5">
+                    <Skeleton className="w-32 h-11 rounded-xl" />
+                    <Skeleton className="w-40 h-11 rounded-xl" />
+                </div>
+            </div>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 md:gap-4">
+                {[1, 2, 3, 4].map((c) => (
+                    <Skeleton key={c} className="h-20 rounded-2xl" />
+                ))}
+            </div>
+            <div className="rounded-3xl bg-surface-card border border-border-subtle overflow-hidden">
+                <div className="px-6 py-5 border-b border-border-subtle flex flex-wrap gap-3">
+                    <Skeleton className="w-72 h-10 rounded-xl" />
+                    <Skeleton className="w-56 h-10 rounded-xl" />
+                    <Skeleton className="w-24 h-10 rounded-xl" />
+                </div>
+                <div className="divide-y divide-border-subtle">
+                    {[1, 2, 3, 4, 5, 6].map((row) => (
+                        <div key={row} className="px-6 py-4 flex items-center justify-between gap-4">
+                            <div className="flex items-center gap-3.5 flex-1">
+                                <Skeleton className="w-10 h-10 rounded-xl shrink-0" />
+                                <div className="space-y-1.5">
+                                    <Skeleton className="w-40 h-4 rounded-md" />
+                                    <Skeleton className="w-24 h-3 rounded-full" />
+                                </div>
+                            </div>
+                            <Skeleton className="w-28 h-6 rounded-full" />
+                            <Skeleton className="w-20 h-4 rounded-md" />
+                        </div>
+                    ))}
+                </div>
+            </div>
+        </div>
+    );
+}
+
 function IngredientesAdminContent() {
     const { session, profile, loading } = useAuth();
     const [ingredientes, setIngredientes] = useState([]);
+    const [loadingData, setLoadingData] = useState(true);
+    const hasLoadedRef = useRef(false);
     const [searchTerm, setSearchTerm] = useState('');
     const [sortOrder, setSortOrder] = useState('asc');
     const [selectedCategory, setSelectedCategory] = useState('');
+    const [integrityFilter, setIntegrityFilter] = useState(() => {
+        if (typeof window === 'undefined') return 'all';
+        const param = new URLSearchParams(window.location.search).get('filter');
+        return param === 'missing_unit' || param === 'missing_macros' ? param : 'all';
+    });
+
+    const handleIntegrityFilterChange = (nextFilter) => {
+        setIntegrityFilter(nextFilter);
+        if (typeof window !== 'undefined') {
+            const url = new URL(window.location.href);
+            if (nextFilter === 'all') {
+                url.searchParams.delete('filter');
+            } else {
+                url.searchParams.set('filter', nextFilter);
+            }
+            window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+        }
+    };
+
+    useEffect(() => {
+        if (loading || typeof window === 'undefined') return;
+        if (window.location.hash === '#demanda-ingredientes') {
+            const el = document.getElementById('demanda-ingredientes');
+            if (el) {
+                setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+            }
+        }
+    }, [loading]);
     
     // Pagination state
     const [currentPage, setCurrentPage] = useState(1);
@@ -351,13 +436,16 @@ function IngredientesAdminContent() {
 
     useEffect(() => {
         if (!loading && profile) {
-            if (profile.role !== 'admin' && profile.rol !== 'admin') window.location.href = '/';
+            if (profile.role !== 'admin' && profile.rol !== 'admin') {
+                window.location.href = '/';
+                return;
+            }
+            if (!hasLoadedRef.current) {
+                hasLoadedRef.current = true;
+                fetchData();
+            }
         } else if (!loading && !session) {
             window.location.href = '/auth/login';
-        }
-        fetchData();
-        if (session) {
-            fetchRequestedIngredients();
         }
     }, [profile, session, loading]);
 
@@ -375,9 +463,9 @@ function IngredientesAdminContent() {
                 console.warn("Error leyendo ingredient_requests:", error);
                 setRequestedIngredientsError(
                     error.code === '42501'
-                        ? 'Falta permiso SELECT/INSERT/UPDATE para el rol authenticated en la tabla ingredient_requests. Ejecuta el SQL actualizado de supabase_ingredient_requests_migration.sql.'
+                        ? 'Falta permiso SELECT/INSERT/UPDATE para el rol authenticated en la tabla public.ingredient_requests de Supabase.'
                         : error.code === '42P01' || error.code === 'PGRST205'
-                        ? 'La tabla ingredient_requests aún no existe en Supabase. Ejecuta supabase_ingredient_requests_migration.sql en el SQL Editor.'
+                        ? 'La tabla public.ingredient_requests aún no está habilitada en Supabase.'
                         : 'No se pudieron cargar las solicitudes de ingredientes en este momento.'
                 );
                 setRequestedIngredients([]);
@@ -394,19 +482,24 @@ function IngredientesAdminContent() {
 
     const fetchData = async () => {
         try {
-            const { data, error } = await supabase
+            const ingredientsPromise = supabase
                 .from('core_ingrediente')
                 .select('id, nombre, categoria, tipo_medida, calorias_por_100g, proteinas_por_100g, grasas_por_100g, carbohidratos_por_100g, fibra_por_100g, azucares_por_100g, sodio_mg_por_100g, peso_por_unidad_gramos, peso_por_taza_gramos, peso_por_cucharada_gramos, es_vegano, es_libre_de_gluten')
                 .order('nombre')
                 .limit(2000);
-            if (error) throw error;
-            setIngredientes(data || []);
+
+            const [ingResult] = await Promise.all([
+                ingredientsPromise,
+                session ? fetchRequestedIngredients() : Promise.resolve(),
+            ]);
+
+            if (ingResult.error) throw ingResult.error;
+            setIngredientes(ingResult.data || []);
         } catch (error) {
             console.error("Error al cargar ingredientes", error);
             toast.danger("Error al cargar los ingredientes.");
-        }
-        if (session) {
-            fetchRequestedIngredients();
+        } finally {
+            setLoadingData(false);
         }
     };
 
@@ -688,9 +781,17 @@ function IngredientesAdminContent() {
 
     const veganCount = useMemo(() => ingredientes.filter(i => i.es_vegano).length, [ingredientes]);
     const glutenFreeCount = useMemo(() => ingredientes.filter(i => i.es_libre_de_gluten).length, [ingredientes]);
+    const missingUnitCount = useMemo(() => ingredientes.filter(isMissingUnitWeight).length, [ingredientes]);
+    const missingMacrosCount = useMemo(() => ingredientes.filter(isMissingMacros).length, [ingredientes]);
 
     const filteredAndSortedIngredientes = useMemo(() => {
         let result = ingredientes;
+
+        if (integrityFilter === 'missing_unit') {
+            result = result.filter(isMissingUnitWeight);
+        } else if (integrityFilter === 'missing_macros') {
+            result = result.filter(isMissingMacros);
+        }
         
         if (selectedCategory) {
             result = result.filter(ing => normalizeCategory(ing.categoria) === selectedCategory);
@@ -711,12 +812,12 @@ function IngredientesAdminContent() {
         });
 
         return result;
-    }, [ingredientes, searchTerm, selectedCategory, sortOrder]);
+    }, [ingredientes, searchTerm, selectedCategory, sortOrder, integrityFilter]);
 
     // Reset page to 1 on filter change
     useEffect(() => {
         setCurrentPage(1);
-    }, [searchTerm, selectedCategory, sortOrder]);
+    }, [searchTerm, selectedCategory, sortOrder, integrityFilter]);
 
     // Pagination calculations
     const totalPages = Math.max(1, Math.ceil(filteredAndSortedIngredientes.length / itemsPerPage));
@@ -725,13 +826,8 @@ function IngredientesAdminContent() {
         currentPage * itemsPerPage
     );
 
-    if (loading) {
-        return (
-            <div className="p-20 flex flex-col items-center justify-center gap-3 text-zinc-500 dark:text-zinc-400 font-bold">
-                <Loader2 className="w-8 h-8 animate-spin text-brand-primary dark:text-[#f0a262]" />
-                <span>Verificando permisos y cargando ingredientes...</span>
-            </div>
-        );
+    if (loading || loadingData) {
+        return <IngredientManagerSkeleton />;
     }
 
     return (
@@ -757,12 +853,20 @@ function IngredientesAdminContent() {
                     </div>
                 </div>
 
-                <button 
-                    onClick={() => openModal(null)} 
-                    className="text-sm font-extrabold text-white px-5 py-3 rounded-xl bg-brand-primary hover:bg-brand-hover transition-all flex items-center justify-center gap-2 shadow-lg shadow-brand-primary/20 hover:scale-[1.02] active:scale-95 shrink-0"
-                >
-                    <Plus className="w-4 h-4" /> Nuevo Ingrediente
-                </button>
+                <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                    <a
+                        href="/admin/dashboard"
+                        className="text-sm font-bold text-text-main px-4 py-3 rounded-xl bg-surface-card border border-border-subtle hover:border-brand-primary/40 hover:text-brand-primary transition-all flex items-center justify-center gap-2 shadow-sm"
+                    >
+                        <BarChart3 className="w-4 h-4 text-brand-primary" /> Dashboard
+                    </a>
+                    <button 
+                        onClick={() => openModal(null)} 
+                        className="text-sm font-extrabold text-white px-5 py-3 rounded-xl bg-brand-primary hover:bg-brand-hover transition-all flex items-center justify-center gap-2 shadow-lg shadow-brand-primary/20 hover:scale-[1.02] active:scale-95"
+                    >
+                        <Plus className="w-4 h-4" /> Nuevo Ingrediente
+                    </button>
+                </div>
             </div>
 
             {/* Quick Metrics Cards */}
@@ -847,8 +951,67 @@ function IngredientesAdminContent() {
                     </div>
                 )}
 
+                {/* Banner de Integridad Nutricional y Pesos por Unidad */}
+                {(missingUnitCount > 0 || missingMacrosCount > 0) && (
+                    <div className="p-4 sm:p-5 rounded-3xl bg-amber-500/10 border border-amber-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-4 animate-in fade-in duration-300">
+                        <div className="flex items-center gap-3.5">
+                            <div className="w-10 h-10 rounded-2xl bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                                <Scale className="w-5 h-5" />
+                            </div>
+                            <div>
+                                <p className="text-sm font-bold text-text-main">
+                                    {missingUnitCount > 0
+                                        ? `${missingUnitCount} ingredientes medidos por unidad aún no tienen peso por unidad (g).`
+                                        : `${missingMacrosCount} ingredientes tienen fichas nutricionales incompletas.`}
+                                </p>
+                                <p className="text-xs text-text-muted mt-0.5">
+                                    Completar estos datos mantiene exactos los cálculos nutricionales de tus recetas.
+                                    {missingUnitCount > 0 && missingMacrosCount > 0 ? ` También hay ${missingMacrosCount} sin macros completos.` : ''}
+                                </p>
+                            </div>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2 shrink-0">
+                            {missingUnitCount > 0 && (
+                                <button
+                                    type="button"
+                                    onClick={() => handleIntegrityFilterChange(integrityFilter === 'missing_unit' ? 'all' : 'missing_unit')}
+                                    className={`px-4 py-2.5 rounded-xl font-extrabold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                                        integrityFilter === 'missing_unit'
+                                            ? 'bg-surface-card border border-border-subtle text-text-main hover:bg-surface-muted'
+                                            : 'bg-brand-primary hover:bg-brand-hover text-white shadow-md shadow-brand-primary/20'
+                                    }`}
+                                >
+                                    <TriangleAlert className="w-3.5 h-3.5" />
+                                    <span>
+                                        {integrityFilter === 'missing_unit'
+                                            ? 'Ver todos los ingredientes'
+                                            : `Filtrar sin g/unidad (${missingUnitCount})`}
+                                    </span>
+                                </button>
+                            )}
+                            {missingMacrosCount > 0 && (
+                                <button
+                                    type="button"
+                                    onClick={() => handleIntegrityFilterChange(integrityFilter === 'missing_macros' ? 'all' : 'missing_macros')}
+                                    className={`px-4 py-2.5 rounded-xl font-extrabold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                                        integrityFilter === 'missing_macros'
+                                            ? 'bg-surface-card border border-border-subtle text-text-main hover:bg-surface-muted'
+                                            : 'bg-surface-elevated border border-border-subtle text-text-main hover:border-brand-primary/40'
+                                    }`}
+                                >
+                                    <span>
+                                        {integrityFilter === 'missing_macros'
+                                            ? 'Ver todos'
+                                            : `Sin macros (${missingMacrosCount})`}
+                                    </span>
+                                </button>
+                            )}
+                        </div>
+                    </div>
+                )}
+
                 {/* Sección de Ingredientes Solicitados desde Chef IA */}
-                <div className="p-4 sm:p-5 rounded-3xl bg-brand-primary/5 border border-brand-primary/20 flex flex-col gap-3 animate-in fade-in duration-300">
+                <div id="demanda-ingredientes" className="p-4 sm:p-5 rounded-3xl bg-brand-primary/5 border border-brand-primary/20 flex flex-col gap-3 animate-in fade-in duration-300 scroll-mt-24">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <div className="flex items-center gap-3">
                             <div className="w-10 h-10 rounded-2xl bg-brand-primary/15 text-brand-primary flex items-center justify-center shrink-0">
@@ -994,6 +1157,48 @@ function IngredientesAdminContent() {
                                 {sortOrder === 'asc' ? <ArrowDownAZ className="w-4 h-4 text-text-muted" /> : <ArrowUpZA className="w-4 h-4 text-text-muted" />}
                                 <span className="hidden sm:inline">{sortOrder === 'asc' ? 'A - Z' : 'Z - A'}</span>
                             </button>
+
+                            {(missingUnitCount > 0 || missingMacrosCount > 0 || integrityFilter !== 'all') && (
+                                <div className="flex flex-wrap items-center gap-1.5 pl-1">
+                                    <button
+                                        type="button"
+                                        onClick={() => handleIntegrityFilterChange('all')}
+                                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+                                            integrityFilter === 'all'
+                                                ? 'bg-text-main text-surface-card'
+                                                : 'bg-surface-card border border-border-subtle text-text-muted hover:text-text-main'
+                                        }`}
+                                    >
+                                        Todos
+                                    </button>
+                                    {missingUnitCount > 0 && (
+                                        <button
+                                            type="button"
+                                            onClick={() => handleIntegrityFilterChange(integrityFilter === 'missing_unit' ? 'all' : 'missing_unit')}
+                                            className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
+                                                integrityFilter === 'missing_unit'
+                                                    ? 'bg-amber-600 text-white border-amber-600 shadow-sm'
+                                                    : 'bg-amber-500/10 border-amber-500/25 text-amber-700 dark:text-amber-400 hover:bg-amber-500/20'
+                                            }`}
+                                        >
+                                            Sin g/unidad ({missingUnitCount})
+                                        </button>
+                                    )}
+                                    {missingMacrosCount > 0 && (
+                                        <button
+                                            type="button"
+                                            onClick={() => handleIntegrityFilterChange(integrityFilter === 'missing_macros' ? 'all' : 'missing_macros')}
+                                            className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
+                                                integrityFilter === 'missing_macros'
+                                                    ? 'bg-rose-600 text-white border-rose-600 shadow-sm'
+                                                    : 'bg-rose-500/10 border-rose-500/25 text-rose-700 dark:text-rose-400 hover:bg-rose-500/20'
+                                            }`}
+                                        >
+                                            Sin macros ({missingMacrosCount})
+                                        </button>
+                                    )}
+                                </div>
+                            )}
                         </div>
 
                         <span className="text-xs font-semibold text-text-muted self-end sm:self-center">
@@ -1066,6 +1271,20 @@ function IngredientesAdminContent() {
                                                 </span>
                                             );
                                         })()}
+                                        {isMissingUnitWeight(item) ? (
+                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold rounded-full border bg-amber-500/15 border-amber-500/30 text-amber-700 dark:text-amber-400">
+                                                Sin g/unidad
+                                            </span>
+                                        ) : item.tipo_medida === 'unidad' && Number(item.peso_por_unidad_gramos) > 0 ? (
+                                            <span className="inline-flex items-center px-2 py-0.5 text-[10px] font-semibold rounded-full border bg-surface-muted border-border-subtle text-text-muted tabular-nums">
+                                                {item.peso_por_unidad_gramos} g/u
+                                            </span>
+                                        ) : null}
+                                        {isMissingMacros(item) && (
+                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold rounded-full border bg-rose-500/15 border-rose-500/30 text-rose-700 dark:text-rose-400">
+                                                Sin macros
+                                            </span>
+                                        )}
                                     </div>
 
                                     <div className="col-span-2 md:text-right font-extrabold text-sm md:text-base text-brand-primary">

@@ -7,6 +7,7 @@ import AdSenseBanner from '@/shared/ui/AdSenseBanner';
 import CollectionPickerModal from './CollectionPickerModal.jsx';
 import VideoEmbed from '@/shared/ui/VideoEmbed.jsx';
 import { trackRecipeView, trackRecipeDwellTime } from '../services/recommendationEngine';
+import { trackAnalyticsEvent } from '@/lib/analyticsClient';
 import { formatScaledIngredient, formatScaledIngredientText } from '@/shared/utils/unitRules';
 import { notifyAuthRequired } from '@/shared/utils/authToast.jsx';
 import { GeolocationConsentModal } from '@/features/locales/components/GeolocationConsentModal';
@@ -14,6 +15,7 @@ import { getSavedUserLocationSession, saveUserLocationSession, setLocationSaving
 import { IngredientMarketplaceRow } from './IngredientMarketplaceRow';
 import CommentSection from '@/features/comments/components/CommentSection';
 import AffiliateCarousel from '@/shared/ui/AffiliateCarousel';
+import FeedbackBanner from '@/shared/ui/FeedbackBanner';
 
 
 const parseTextToList = (text) => {
@@ -164,6 +166,14 @@ function RecetaDetalleContent({ idReceta, receta: recetaProp, modoLocal = false,
 
     if (!idReceta) return;
     trackRecipeView(idReceta);
+    if (!isPreview && !modoLocal) {
+      trackAnalyticsEvent({
+        eventType: 'recipe_view',
+        recetaId: idReceta,
+        dedupeKey: `recipe_view_${idReceta}`,
+        token: session?.access_token,
+      });
+    }
 
     const fetchReceta = async () => {
       try {
@@ -288,6 +298,22 @@ function RecetaDetalleContent({ idReceta, receta: recetaProp, modoLocal = false,
     }
   }, [recetaProp, modoLocal]);
 
+  const handlePortionChange = (delta) => {
+    setPorcionesDeseadas((p) => Math.min(20, Math.max(1, p + delta)));
+    if (!isPreview && !modoLocal) {
+      const targetId = idReceta || recetaProp?.id;
+      if (targetId) {
+        trackAnalyticsEvent({
+          eventType: 'recipe_portions_change',
+          recetaId: targetId,
+          dedupeKey: `portions_${targetId}`,
+          metadata: { delta },
+          token: session?.access_token,
+        });
+      }
+    }
+  };
+
   const toggleCheck = (type, id) => {
     if (type === "ingredients") setIngredientsState(prev => prev.map(i => i.id === id ? { ...i, checked: !i.checked } : i));
     else setStepsState(prev => prev.map(s => s.id === id ? { ...s, checked: !s.checked } : s));
@@ -306,6 +332,12 @@ function RecetaDetalleContent({ idReceta, receta: recetaProp, modoLocal = false,
       } else {
         await supabase.from('core_recetalike').insert([{ receta_id: idReceta, user_id: session.user.id }]);
         setReceta(prev => ({ ...prev, contador_likes: (prev.contador_likes || 0) + 1 }));
+        trackAnalyticsEvent({
+          eventType: 'recipe_like',
+          recetaId: idReceta,
+          dedupeKey: `recipe_like_${idReceta}`,
+          token: session.access_token,
+        });
         toast.success((
           <div className="flex flex-col">
             <span className="font-bold">¡Genial!</span>
@@ -331,7 +363,16 @@ function RecetaDetalleContent({ idReceta, receta: recetaProp, modoLocal = false,
       const { data: colecciones } = await supabase.from('core_coleccion').select('id').eq('user_id', session.user.id);
       if (colecciones && colecciones.length > 0) {
         const { count } = await supabase.from('core_coleccion_receta').select('*', { count: 'exact', head: true }).eq('receta_id', idReceta).in('coleccion_id', colecciones.map(c => c.id));
-        setIsSaved((count || 0) > 0);
+        const saved = (count || 0) > 0;
+        setIsSaved(saved);
+        if (saved) {
+          trackAnalyticsEvent({
+            eventType: 'recipe_save',
+            recetaId: idReceta,
+            dedupeKey: `recipe_save_${idReceta}`,
+            token: session.access_token,
+          });
+        }
       } else {
         setIsSaved(false);
       }
@@ -540,13 +581,13 @@ function RecetaDetalleContent({ idReceta, receta: recetaProp, modoLocal = false,
                 </div>
               </div>
               <div className="flex items-center gap-6 premium-glass-panel p-2.5 rounded-full border border-border-subtle shadow-sm relative z-10">
-                <button onClick={() => setPorcionesDeseadas(p => Math.max(1, p - 1))} aria-label="Restar porción" className="p-3 rounded-full bg-surface-muted hover:bg-brand-primary text-text-muted hover:text-white transition-all duration-300 focus:ring-4 focus:ring-brand-primary/20 focus:outline-none shadow-sm border border-border-subtle">
+                <button onClick={() => handlePortionChange(-1)} aria-label="Restar porción" className="p-3 rounded-full bg-surface-muted hover:bg-brand-primary text-text-muted hover:text-white transition-all duration-300 focus:ring-4 focus:ring-brand-primary/20 focus:outline-none shadow-sm border border-border-subtle">
                   <Minus className="w-5 h-5" />
                 </button>
                 <div className="flex flex-col items-center justify-center w-12">
                   <span className="font-extrabold text-3xl text-brand-primary leading-none">{porcionesDeseadas}</span>
                 </div>
-                <button onClick={() => setPorcionesDeseadas(p => Math.min(20, p + 1))} aria-label="Sumar porción" className="p-3 rounded-full bg-surface-muted hover:bg-brand-primary text-text-muted hover:text-white transition-all duration-300 focus:ring-4 focus:ring-brand-primary/20 focus:outline-none shadow-sm border border-border-subtle">
+                <button onClick={() => handlePortionChange(1)} aria-label="Sumar porción" className="p-3 rounded-full bg-surface-muted hover:bg-brand-primary text-text-muted hover:text-white transition-all duration-300 focus:ring-4 focus:ring-brand-primary/20 focus:outline-none shadow-sm border border-border-subtle">
                   <Plus className="w-5 h-5" />
                 </button>
               </div>
@@ -746,6 +787,15 @@ function RecetaDetalleContent({ idReceta, receta: recetaProp, modoLocal = false,
             <div id="productos-cocina" className="w-full">
               <AffiliateCarousel />
             </div>
+            <FeedbackBanner
+              context="recipe"
+              userId={session?.user?.id || null}
+              token={session?.access_token}
+              recetaId={receta?.id || idReceta}
+              recipeName={receta?.nombre || ''}
+              title="¿Qué te pareció esta receta?"
+              subtitle="Tu opinión es muy valiosa para seguir mejorando nuestro recetario."
+            />
             <div id="comentarios" className="w-full pb-8">
               <CommentSection recipeId={idReceta} />
             </div>
