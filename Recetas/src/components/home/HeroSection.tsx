@@ -50,7 +50,7 @@ export const HeroSection: React.FC = () => {
           className="backdrop-blur-xl bg-black/65 p-6 md:p-8 rounded-3xl border border-white/10 max-w-3xl mx-auto"
         >
           <p className="text-base md:text-xl text-zinc-200 font-medium leading-relaxed">
-            Somos Chrystopher Silva y Miguel Escobar. Creamos esta plataforma
+            Somos Chrystopher Silva, Miguel Escobar y Matias Morales. Creamos esta plataforma
             para que descubras, compartas y disfrutes las mejores recetas y
             locales cerca de ti.
           </p>
