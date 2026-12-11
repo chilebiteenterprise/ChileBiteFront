@@ -3,6 +3,32 @@ import { Skeleton } from '@heroui/react';
 
 const CHART_BAR_HEIGHTS = [42, 68, 54, 84, 62, 92, 74, 48, 80, 66];
 
+export function DashboardHeaderSkeleton() {
+  return (
+    <div
+      className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-1"
+      aria-hidden="true"
+    >
+      <div className="flex items-start sm:items-center gap-3.5 min-w-0">
+        <Skeleton className="w-10 h-10 rounded-2xl shrink-0" />
+        <div className="space-y-2 min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Skeleton className="w-8 h-8 rounded-xl shrink-0" />
+            <Skeleton className="w-36 h-7 rounded-xl" />
+            <Skeleton className="w-28 h-6 rounded-full" />
+          </div>
+          <Skeleton className="w-64 max-w-full sm:w-80 h-3.5 rounded-lg" />
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <Skeleton className="w-52 max-w-full h-10 rounded-2xl" />
+        <Skeleton className="w-28 h-10 rounded-2xl" />
+      </div>
+    </div>
+  );
+}
+
 export function DashboardBentoSkeleton() {
   return (
     <div
@@ -53,11 +79,11 @@ export function DashboardBentoSkeleton() {
       {/* Fila 2: Evolución Histórica + Pulso del Sistema */}
       <section className="md:col-span-6 xl:col-span-8 rounded-3xl bg-surface-card border border-border-subtle p-6 shadow-sm flex flex-col justify-between gap-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="space-y-2">
-            <Skeleton className="w-56 h-5 rounded-lg" />
-            <Skeleton className="w-72 h-3 rounded-md" />
+          <div className="space-y-2 min-w-0">
+            <Skeleton className="w-56 max-w-full h-5 rounded-lg" />
+            <Skeleton className="w-72 max-w-full h-3 rounded-md" />
           </div>
-          <Skeleton className="w-64 h-9 rounded-2xl self-start" />
+          <Skeleton className="w-64 max-w-full h-9 rounded-2xl self-start" />
         </div>
 
         <div className="space-y-3">
@@ -120,11 +146,11 @@ export function DashboardBentoSkeleton() {
       {/* Fila 3: Auditoría Nutricional + Top Recetas / Demanda */}
       <section className="md:col-span-6 xl:col-span-7 rounded-3xl bg-surface-card border border-border-subtle p-6 shadow-sm flex flex-col gap-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="space-y-1.5">
-            <Skeleton className="w-60 h-5 rounded-lg" />
-            <Skeleton className="w-72 h-3 rounded-md" />
+          <div className="space-y-1.5 min-w-0">
+            <Skeleton className="w-60 max-w-full h-5 rounded-lg" />
+            <Skeleton className="w-72 max-w-full h-3 rounded-md" />
           </div>
-          <Skeleton className="w-48 h-8 rounded-2xl" />
+          <Skeleton className="w-48 max-w-full h-8 rounded-2xl" />
         </div>
 
         <div className="divide-y divide-border-subtle">
@@ -132,9 +158,9 @@ export function DashboardBentoSkeleton() {
             <div key={row} className="py-3 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 min-w-0 flex-1">
                 <Skeleton className="w-4 h-4 rounded-full shrink-0" />
-                <div className="space-y-1.5 min-w-0">
-                  <Skeleton className="w-40 h-3.5 rounded-md" />
-                  <Skeleton className="w-28 h-2.5 rounded-full" />
+                <div className="space-y-1.5 min-w-0 flex-1">
+                  <Skeleton className="w-40 max-w-full h-3.5 rounded-md" />
+                  <Skeleton className="w-28 max-w-full h-2.5 rounded-full" />
                 </div>
               </div>
               <div className="flex items-center gap-3 shrink-0">
@@ -172,11 +198,11 @@ export function DashboardBentoSkeleton() {
 
         <section className="rounded-3xl bg-surface-card border border-border-subtle p-5 shadow-sm space-y-3 flex-1">
           <div className="flex items-center justify-between gap-2">
-            <div className="space-y-1.5">
-              <Skeleton className="w-44 h-4 rounded-lg" />
-              <Skeleton className="w-52 h-3 rounded-md" />
+            <div className="space-y-1.5 min-w-0">
+              <Skeleton className="w-44 max-w-full h-4 rounded-lg" />
+              <Skeleton className="w-52 max-w-full h-3 rounded-md" />
             </div>
-            <Skeleton className="w-20 h-6 rounded-xl" />
+            <Skeleton className="w-20 h-6 rounded-xl shrink-0" />
           </div>
           <div className="grid grid-cols-3 gap-2">
             {[0, 1, 2].map((b) => (
@@ -192,11 +218,11 @@ export function DashboardBentoSkeleton() {
       {/* Fila 4: Satisfacción + Integridad de Ingredientes */}
       <section className="md:col-span-3 xl:col-span-6 rounded-3xl bg-surface-card border border-border-subtle p-6 shadow-sm space-y-4">
         <div className="flex items-start justify-between gap-2">
-          <div className="space-y-1.5">
-            <Skeleton className="w-56 h-5 rounded-lg" />
-            <Skeleton className="w-64 h-3 rounded-md" />
+          <div className="space-y-1.5 min-w-0">
+            <Skeleton className="w-56 max-w-full h-5 rounded-lg" />
+            <Skeleton className="w-64 max-w-full h-3 rounded-md" />
           </div>
-          <Skeleton className="w-24 h-6 rounded-xl" />
+          <Skeleton className="w-24 h-6 rounded-xl shrink-0" />
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="space-y-2.5">
@@ -218,11 +244,11 @@ export function DashboardBentoSkeleton() {
 
       <section className="md:col-span-3 xl:col-span-6 rounded-3xl bg-surface-card border border-border-subtle p-6 shadow-sm space-y-4">
         <div className="flex items-start justify-between gap-2">
-          <div className="space-y-1.5">
-            <Skeleton className="w-60 h-5 rounded-lg" />
-            <Skeleton className="w-56 h-3 rounded-md" />
+          <div className="space-y-1.5 min-w-0">
+            <Skeleton className="w-60 max-w-full h-5 rounded-lg" />
+            <Skeleton className="w-56 max-w-full h-3 rounded-md" />
           </div>
-          <Skeleton className="w-24 h-6 rounded-xl" />
+          <Skeleton className="w-24 h-6 rounded-xl shrink-0" />
         </div>
         <div className="grid grid-cols-2 gap-3">
           {[0, 1].map((card) => (

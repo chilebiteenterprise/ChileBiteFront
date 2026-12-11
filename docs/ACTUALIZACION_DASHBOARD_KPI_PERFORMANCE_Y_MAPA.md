@@ -66,7 +66,7 @@ flowchart TD
 ### 2.4 Limpieza de Código y Archivos Obsoletos
 
 - Eliminados archivos SQL/plan sueltos de la raíz del repositorio (`supabase_dashboard_analytics_migration.sql`, `supabase_ingredient_requests_migration.sql`, `supabase_payments_migration.sql`, `SUPABASE_NUEVO_FLUJO_IDENTIDADES_PLAN.md`) y componente huérfano `LocaleBadge.tsx`.
-- Removidas funciones sin uso (`uploadAvatar`, `getEmbedUrl`, `BRAND_DARK`, `DashboardHeaderSkeleton`, `ScrollPerspectiveShowcase`) e imports no utilizados en componentes de React/Astro.
+- Removidas funciones sin uso (`uploadAvatar`, `getEmbedUrl`, `BRAND_DARK`, `ScrollPerspectiveShowcase`) e imports no utilizados en componentes de React/Astro. (`DashboardHeaderSkeleton` fue restaurada en [DashboardSkeleton.jsx](file:///c:/Users/chrys/Documents/Github/ChileBite/ChileBiteFront/Recetas/src/features/admin/components/DashboardSkeleton.jsx) porque `DashboardFullSkeleton` la requiere en el render inicial, junto con ajustes responsive para evitar overflow en móvil.)
 
 ---
 
