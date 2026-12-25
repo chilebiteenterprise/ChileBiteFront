@@ -162,7 +162,7 @@ export const GallerySection: React.FC = () => {
               delay: shouldReduceMotion ? 0 : 0.1,
               ease: EASE_OUT_STRONG,
             }}
-            className="text-xs sm:text-sm md:text-base text-zinc-400 leading-relaxed font-medium tracking-[-0.01em] max-w-2xl mx-auto"
+            className="text-xs sm:text-sm md:text-base text-zinc-600 dark:text-zinc-400 leading-relaxed font-medium tracking-[-0.01em] max-w-2xl mx-auto"
           >
             Disfruta de una interfaz agradable y fácil de usar, diseñada para
             que encuentres lo que buscas sin complicaciones. Filtra por país,
@@ -175,11 +175,11 @@ export const GallerySection: React.FC = () => {
         <div className="relative w-full flex items-center justify-center">
           {/* Subtle edge vignettes at the extreme left and right edges */}
           <div
-            className="pointer-events-none absolute inset-y-0 left-0 w-12 sm:w-20 bg-gradient-to-r from-[#111317] to-transparent z-20"
+            className="pointer-events-none absolute inset-y-0 left-0 w-12 sm:w-20 bg-gradient-to-r from-[#FBF9F6] dark:from-[#111317] to-transparent z-20"
             aria-hidden="true"
           />
           <div
-            className="pointer-events-none absolute inset-y-0 right-0 w-12 sm:w-20 bg-gradient-to-l from-[#111317] to-transparent z-20"
+            className="pointer-events-none absolute inset-y-0 right-0 w-12 sm:w-20 bg-gradient-to-l from-[#FBF9F6] dark:from-[#111317] to-transparent z-20"
             aria-hidden="true"
           />
 

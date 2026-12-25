@@ -1,14 +1,15 @@
 import React from "react";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { ChevronDown } from "lucide-react";
 
 export const HeroSection: React.FC = () => {
+  const shouldReduceMotion = useReducedMotion();
   const scrollToNext = () => {
     window.scrollBy({ top: window.innerHeight * 0.85, behavior: "smooth" });
   };
 
   return (
-    <section className="relative min-h-[92vh] flex items-center justify-center pt-24 pb-16 px-4 overflow-hidden bg-[#111317]">
+    <section className="relative min-h-[92vh] flex items-center justify-center pt-24 pb-16 px-4 overflow-hidden bg-[#FBF9F6] dark:bg-[#111317] transition-colors duration-300">
       {/* Background Image with Ambient Overlay */}
       <div className="absolute inset-0 overflow-hidden">
         <img
@@ -21,7 +22,7 @@ export const HeroSection: React.FC = () => {
           decoding="async"
           className="w-full h-full object-cover transition-transform duration-1000 scale-105"
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-black/75 via-black/60 to-[#111317]" />
+        <div className="absolute inset-0 bg-gradient-to-b from-black/75 via-black/55 to-[#FBF9F6] dark:via-black/60 dark:to-[#111317]" />
       </div>
 
       {/* Decorative Warm Glow */}
@@ -61,16 +62,19 @@ export const HeroSection: React.FC = () => {
       <motion.button
         type="button"
         onClick={scrollToNext}
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: [0, 10, 0] }}
-        transition={{
-          opacity: { duration: 0.5, delay: 0.8 },
-          y: { repeat: Infinity, duration: 2, ease: "easeInOut" },
-        }}
-        className="absolute bottom-8 left-1/2 -translate-x-1/2 z-20 cursor-pointer p-3 rounded-full bg-white/5 backdrop-blur-md border border-white/10 hover:bg-white/15 text-white/70 hover:text-white transition-colors"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ opacity: { duration: 0.5, delay: 0.8 } }}
+        className="absolute bottom-8 left-1/2 -translate-x-1/2 z-20 cursor-pointer p-3 rounded-full bg-zinc-900/75 dark:bg-white/10 backdrop-blur-md border border-zinc-900/20 dark:border-white/15 hover:bg-zinc-900 dark:hover:bg-white/20 text-white shadow-md transition-colors"
         aria-label="Desplazar hacia abajo"
       >
-        <ChevronDown className="w-7 h-7" />
+        <motion.span
+          className="block"
+          animate={shouldReduceMotion ? undefined : { y: [0, 6, 0] }}
+          transition={shouldReduceMotion ? undefined : { repeat: Infinity, duration: 2, ease: "easeInOut" }}
+        >
+          <ChevronDown className="w-7 h-7" />
+        </motion.span>
       </motion.button>
     </section>
   );

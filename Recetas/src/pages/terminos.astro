@@ -6,6 +6,7 @@ import NavbarFallback from "@/shared/layout/NavbarFallback.astro";
 import BaseHead from "@/shared/layout/BaseHead.astro";
 ---
 
+<!doctype html>
 <html lang="es" class="scroll-smooth">
   <head>
     <BaseHead 
@@ -14,10 +15,14 @@ import BaseHead from "@/shared/layout/BaseHead.astro";
     />
     <style>
       .toc-link.active {
-        color: #b08968;
-        border-left-color: #b08968;
+        color: #7c5838;
+        border-left-color: #7c5838;
         font-weight: 700;
-        background-color: rgba(176, 137, 104, 0.05);
+        background-color: rgba(176, 137, 104, 0.08);
+      }
+      html.dark .toc-link.active {
+        color: #dfb895;
+        border-left-color: #dfb895;
       }
     </style>
   </head>
@@ -34,7 +39,7 @@ import BaseHead from "@/shared/layout/BaseHead.astro";
         
         <!-- Encabezado Hero Premium -->
         <div class="text-center max-w-3xl mx-auto mb-16">
-          <div class="inline-block mb-3 px-4 py-1.5 rounded-full bg-[#b08968]/10 dark:bg-[#b08968]/20 border border-[#b08968]/30 text-[#b08968] dark:text-orange-200 text-xs font-bold tracking-widest uppercase">
+          <div class="inline-block mb-3 px-4 py-1.5 rounded-full bg-[#b08968]/10 dark:bg-[#b08968]/20 border border-[#b08968]/30 text-[#7c5838] dark:text-orange-200 text-xs font-bold tracking-widest uppercase">
             Acuerdo & Condiciones
           </div>
           <h1 class="text-4xl sm:text-5xl lg:text-6xl font-black text-slate-900 dark:text-white tracking-tight mb-6">
@@ -51,26 +56,26 @@ import BaseHead from "@/shared/layout/BaseHead.astro";
           <!-- Columna Izquierda: Tabla de Contenidos (Sticky en Desktop) -->
           <aside class="lg:col-span-3 sticky top-28 hidden lg:block">
             <div class="bg-white/40 dark:bg-zinc-950/40 backdrop-blur-md border border-gray-200/80 dark:border-zinc-800 rounded-3xl p-6 shadow-sm">
-              <h3 class="text-sm font-bold uppercase tracking-wider text-[#b08968] mb-4 pl-3">
+              <h3 class="text-sm font-bold uppercase tracking-wider text-[#7c5838] dark:text-[#dfb895] mb-4 pl-3">
                 Contenido del Documento
               </h3>
               <nav class="space-y-1">
-                <a href="#aceptacion" class="toc-link block py-3 px-4 text-sm font-medium text-gray-500 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white border-l-2 border-transparent transition-all rounded-r-xl">
+                <a href="#aceptacion" class="toc-link block py-3 px-4 text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-slate-900 dark:hover:text-white border-l-2 border-transparent transition-all rounded-r-xl">
                   1. Aceptación de Términos
                 </a>
-                <a href="#uso" class="toc-link block py-3 px-4 text-sm font-medium text-gray-500 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white border-l-2 border-transparent transition-all rounded-r-xl">
+                <a href="#uso" class="toc-link block py-3 px-4 text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-slate-900 dark:hover:text-white border-l-2 border-transparent transition-all rounded-r-xl">
                   2. Uso del Servicio
                 </a>
-                <a href="#comunidad" class="toc-link block py-3 px-4 text-sm font-medium text-gray-500 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white border-l-2 border-transparent transition-all rounded-r-xl">
+                <a href="#comunidad" class="toc-link block py-3 px-4 text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-slate-900 dark:hover:text-white border-l-2 border-transparent transition-all rounded-r-xl">
                   3. Cuentas & Comunidad
                 </a>
-                <a href="#nutricional" class="toc-link block py-3 px-4 text-sm font-medium text-gray-500 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white border-l-2 border-transparent transition-all rounded-r-xl">
+                <a href="#nutricional" class="toc-link block py-3 px-4 text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-slate-900 dark:hover:text-white border-l-2 border-transparent transition-all rounded-r-xl">
                   4. Exclusión Nutricional
                 </a>
-                <a href="#marketplace-mapas" class="toc-link block py-3 px-4 text-sm font-medium text-gray-500 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white border-l-2 border-transparent transition-all rounded-r-xl">
+                <a href="#marketplace-mapas" class="toc-link block py-3 px-4 text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-slate-900 dark:hover:text-white border-l-2 border-transparent transition-all rounded-r-xl">
                   5. Marketplace y Mapas
                 </a>
-                <a href="#modificaciones" class="toc-link block py-3 px-4 text-sm font-medium text-gray-500 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white border-l-2 border-transparent transition-all rounded-r-xl">
+                <a href="#modificaciones" class="toc-link block py-3 px-4 text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-slate-900 dark:hover:text-white border-l-2 border-transparent transition-all rounded-r-xl">
                   6. Modificaciones
                 </a>
               </nav>

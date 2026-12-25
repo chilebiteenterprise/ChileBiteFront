@@ -59,7 +59,7 @@ export default function ResetPasswordClient() {
       toast.success("¡Tu contraseña ha sido actualizada!");
       // Cerrar la sesión de recuperación para obligar un nuevo login, o redirigir
       await supabase.auth.signOut();
-      setTimeout(() => { window.location.href = "/"; }, 1500);
+      setTimeout(() => { window.location.href = "/auth/login"; }, 1500);
     } catch (err) {
       setErrorObj(err.message || "Error al actualizar la contraseña");
       toast.danger("Ocurrió un error.");
@@ -104,7 +104,7 @@ export default function ResetPasswordClient() {
                </Alert.Description>
             </Alert.Content>
           </Alert>
-          <a href="/" className="inline-block mt-4 text-[#b08968] font-bold hover:underline">
+          <a href="/auth/login" className="inline-block mt-4 text-[#7c5838] dark:text-[#dfb895] font-bold hover:underline">
             Volver al Inicio de Sesión
           </a>
         </div>
@@ -115,9 +115,9 @@ export default function ResetPasswordClient() {
               <label className="text-xs font-bold text-default-600 uppercase tracking-widest ml-1">Nueva Contraseña</label>
               <div className="relative mt-1">
                 <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#b08968]" />
-                <input type={showPassword ? "text" : "password"} name="password" value={formData.password} onChange={handleChange} placeholder="••••••••"
+                <input type={showPassword ? "text" : "password"} name="password" autoComplete="new-password" aria-label="Nueva contraseña" value={formData.password} onChange={handleChange} placeholder="••••••••"
                   className="w-full pl-12 pr-12 py-4 rounded-2xl bg-field hover:bg-field-hover border-2 border-transparent focus:border-[#b08968] focus:bg-default text-foreground outline-none transition-all font-medium placeholder-default-500" />
-                <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-4 top-1/2 -translate-y-1/2 text-default-500 hover:text-[#b08968] transition-colors">
+                <button type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"} className="absolute right-4 top-1/2 -translate-y-1/2 text-default-500 hover:text-[#b08968] transition-colors">
                   {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                 </button>
               </div>
@@ -127,7 +127,7 @@ export default function ResetPasswordClient() {
               <label className="text-xs font-bold text-default-600 uppercase tracking-widest ml-1">Confirmar Contraseña</label>
               <div className="relative mt-1">
                 <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#b08968]" />
-                <input type="password" name="confirm" value={formData.confirm} onChange={handleChange} placeholder="••••••••"
+                <input type="password" name="confirm" autoComplete="new-password" aria-label="Confirmar nueva contraseña" value={formData.confirm} onChange={handleChange} placeholder="••••••••"
                   className="w-full pl-12 pr-4 py-4 rounded-2xl bg-field hover:bg-field-hover border-2 border-transparent focus:border-[#b08968] focus:bg-default text-foreground outline-none transition-all font-medium placeholder-default-500" />
               </div>
             </div>

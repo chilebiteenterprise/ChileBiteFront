@@ -270,6 +270,20 @@ export const SellerLocationMap: React.FC<SellerLocationMapProps> = ({ currentLoc
                       <div
                         role="button"
                         tabIndex={0}
+                        aria-label={`Centrar mapa en ${nearby.name}`}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            setSelectedPopupLocale(nearby);
+                            mapRef.current?.flyTo({
+                              center: [nearby.lng, nearby.lat],
+                              zoom: 14.5,
+                              duration: 900,
+                              essential: true,
+                            });
+                          }
+                        }}
                         onClick={(e) => {
                           e.stopPropagation();
                           setSelectedPopupLocale(nearby);
@@ -320,6 +334,20 @@ export const SellerLocationMap: React.FC<SellerLocationMapProps> = ({ currentLoc
                   <div
                     role="button"
                     tabIndex={0}
+                    aria-label={`Ver detalles de ${currentLocale.name}`}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setSelectedPopupLocale(currentLocale);
+                        mapRef.current?.flyTo({
+                          center: [currentLocale.lng, currentLocale.lat],
+                          zoom: 15,
+                          duration: 900,
+                          essential: true,
+                        });
+                      }
+                    }}
                     onClick={(e) => {
                       e.stopPropagation();
                       setSelectedPopupLocale(currentLocale);
@@ -493,8 +521,14 @@ export const SellerLocationMap: React.FC<SellerLocationMapProps> = ({ currentLoc
               <div className="flex items-start gap-2.5">
                 <MapPin className="size-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                 <span className="mp-text-title font-medium leading-relaxed">
-                  {currentLocale.address ? `${currentLocale.address}, ` : ''}
-                  {currentLocale.commune || currentLocale.region}
+                  {(() => {
+                    const area = currentLocale.commune || currentLocale.region;
+                    if (!currentLocale.address) return area;
+                    if (area && currentLocale.address.toLowerCase().includes(area.toLowerCase())) {
+                      return currentLocale.address;
+                    }
+                    return `${currentLocale.address}, ${area}`;
+                  })()}
                 </span>
               </div>
 

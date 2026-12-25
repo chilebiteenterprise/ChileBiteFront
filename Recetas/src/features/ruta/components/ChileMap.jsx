@@ -30,6 +30,7 @@ const createCustomIcon = (color = "#b08968") => L.divIcon({
   popupAnchor: [0, -32]
 });
 
+/** @param {{ posts?: any[] }} props */
 export default function ChileMap({ posts = [] }) {
   const [isMounted, setIsMounted] = useState(false);
 
@@ -55,8 +56,8 @@ export default function ChileMap({ posts = [] }) {
         className="w-full h-full z-10"
       >
         <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
-          url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+          url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
         
         {/* Route Line */}
@@ -78,6 +79,14 @@ export default function ChileMap({ posts = [] }) {
             key={idx} 
             position={[post.data.location.lat, post.data.location.lng]}
             icon={createCustomIcon()}
+            alt={post.data.title}
+            title={post.data.title}
+            eventHandlers={{
+              add: (e) => {
+                const el = e.target?.getElement?.();
+                if (el) el.setAttribute('aria-label', `Ver parada ${post.data.title}`);
+              },
+            }}
           >
             <Popup className="custom-popup">
               <div className="p-2 min-w-[200px] bg-gray-900 text-white rounded-xl">
@@ -104,17 +113,23 @@ export default function ChileMap({ posts = [] }) {
       </MapContainer>
 
       {/* Floating Info Overlay */}
-      <div className="absolute top-4 right-4 z-20 bg-black/40 backdrop-blur-md border border-white/10 p-4 rounded-2xl pointer-events-none">
+      <div className="absolute top-4 right-4 z-20 bg-zinc-900/88 dark:bg-black/65 backdrop-blur-md border border-zinc-800 dark:border-white/10 shadow-lg p-4 rounded-2xl pointer-events-none">
         <h4 className="text-white font-bold text-sm flex items-center gap-2">
-          <MapPin size={16} className="text-[#b08968]" />
+          <MapPin size={16} className="text-[#eabe9b]" />
           Ruta del Sabor
         </h4>
-        <p className="text-gray-400 text-[10px] mt-1">Explora cada parada de nuestro viaje gastronómico.</p>
+        <p className="text-zinc-300 text-[10px] mt-1">Explora cada parada de nuestro viaje gastronómico.</p>
       </div>
       
       <style>{`
         .leaflet-container {
+          background: #e5e7eb !important;
+        }
+        .dark .leaflet-container {
           background: #111827 !important;
+        }
+        .dark .leaflet-tile-pane {
+          filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.92);
         }
         .custom-popup .leaflet-popup-content-wrapper {
           background: #111827;

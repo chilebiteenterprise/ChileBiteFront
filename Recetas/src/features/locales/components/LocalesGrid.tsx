@@ -38,17 +38,13 @@ export const LocalesGrid: React.FC<LocalesGridProps> = ({
 
   const mergedLocales = React.useMemo(() => {
     const map = new Map<string, Locale>();
-    const byId = new globalThis.Map<string, Locale>();
     extraLocales.forEach((loc) => {
       if (loc?.id) map.set(loc.id, loc);
-      if (loc?.id) byId.set(loc.id, loc);
     });
     locales.forEach((loc) => {
       if (!map.has(loc.id)) map.set(loc.id, loc);
-      if (!byId.has(loc.id)) byId.set(loc.id, loc);
     });
     return Array.from(map.values());
-    return Array.from(byId.values());
   }, [extraLocales]);
 
   // Reset to page 1 whenever filters change

@@ -81,7 +81,7 @@ export const CommunitySection: React.FC = () => {
                 delay: shouldReduceMotion ? 0 : 0.12,
                 ease: EASE_OUT_STRONG,
               }}
-              className="text-base sm:text-lg md:text-xl text-zinc-300/90 leading-relaxed font-normal tracking-[-0.01em] max-w-xl"
+              className="text-base sm:text-lg md:text-xl text-zinc-600 dark:text-zinc-300/90 leading-relaxed font-normal tracking-[-0.01em] max-w-xl"
             >
               Cocinillas, sommeliers aficionados y chefs de todo el territorio
               compartiendo hallazgos y reinterpretaciones en tiempo real.

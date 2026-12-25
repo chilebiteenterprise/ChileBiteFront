@@ -52,7 +52,7 @@ const PRODUCTOS = [
   {
     id: 8,
     title: "Recetario 200 Pag",
-    image: "https://http2.mlstatic.com/D_NQ_NP_2X_871449-MLA95167566226_102025-F.webp",
+    image: "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&q=80&w=400",
     link: "https://meli.la/1pZ21L2"
   },
   {
@@ -75,13 +75,20 @@ const CARD_WIDTH = 180;
 const GAP = 12; 
 const TOTAL_WIDTH_SINGLE = PRODUCTOS.length * (CARD_WIDTH + GAP);
 
-const ProductCard = ({ item }) => {
+const FALLBACK_PRODUCT_IMG =
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='112' viewBox='0 0 160 112'%3E%3Crect width='160' height='112' fill='%23f5efe6'/%3E%3Ctext x='80' y='60' text-anchor='middle' font-family='sans-serif' font-size='12' fill='%237c5838'%3EChileBite%3C/text%3E%3C/svg%3E";
+
+const ProductCard = ({ item, isClone = false }) => {
   return (
-    <div className="min-w-[180px] h-full snap-center select-none">
+    <div
+      className="min-w-[180px] h-full snap-center select-none"
+      aria-hidden={isClone ? "true" : undefined}
+    >
       <a
         href={item.link}
         target="_blank"
         rel="noopener noreferrer"
+        tabIndex={isClone ? -1 : undefined}
         className="block group/card relative bg-surface-card border border-border-subtle shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 rounded-[1.5rem] overflow-hidden h-full"
       >
         {/* Banner de Gradiente sutil en hover */}
@@ -91,11 +98,15 @@ const ProductCard = ({ item }) => {
         <div className="h-28 overflow-hidden relative bg-white flex items-center justify-center p-3 z-10">
           <img
             src={item.image}
-            alt={item.title}
+            alt={isClone ? "" : item.title}
             width={154}
             height={112}
             loading="lazy"
             decoding="async"
+            onError={(e) => {
+              e.currentTarget.onerror = null;
+              e.currentTarget.src = FALLBACK_PRODUCT_IMG;
+            }}
             className="max-w-full max-h-full object-contain group-hover/card:scale-105 transition-transform duration-500 ease-out"
           />
           
@@ -216,7 +227,11 @@ const AffiliateCarousel = () => {
             `}} />
 
             {EXTENDED_PRODUCTS.map((item, index) => (
-              <ProductCard key={`${item.id}-${index}`} item={item} />
+              <ProductCard
+                key={`${item.id}-${index}`}
+                item={item}
+                isClone={index < PRODUCTOS.length || index >= PRODUCTOS.length * 2}
+              />
             ))}
           </div>
         </div>

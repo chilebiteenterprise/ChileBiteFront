@@ -39,14 +39,14 @@ const title = `${locale.name} | Catálogo en ChileBite`;
 const description = `Consulta el catálogo completo de productos frescos, precios y ubicación de ${locale.name} (${locale.address || locale.commune}). Contacta directo por WhatsApp.`;
 ---
 
+<!doctype html>
 <html lang="es">
   <head>
-    <BaseHead />
-    <title>{title}</title>
-    <meta name="description" content={description} />
-    <meta property="og:title" content={title} />
-    <meta property="og:description" content={description} />
-    <meta property="og:image" content={locale.image} />
+    <BaseHead
+      title={title}
+      description={description}
+      image={locale.image}
+    />
   </head>
 
   <body class="transition-colors duration-300 min-h-screen flex flex-col bg-bg-page text-text-main w-full max-w-full overflow-x-clip">

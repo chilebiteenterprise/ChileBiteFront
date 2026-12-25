@@ -66,8 +66,28 @@
         </a>
       </div>
 
-      {/* Espacio reservado de usuario sin ícono falso mientras hidrata */}
-      <div id="cb-nav-fallback-user" class="hidden md:flex items-center w-[40px] h-[40px] justify-center"></div>
+      {/* Acceso de usuario visible antes de hidratar React */}
+      <div id="cb-nav-fallback-user" class="hidden md:flex items-center w-[40px] h-[40px] justify-center">
+        <a
+          href="/auth/login"
+          aria-label="Menú de usuario"
+          class="p-0.5 rounded-full flex items-center justify-center overflow-hidden border-2 bg-brand-primary border-transparent text-white"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="w-6 h-6 m-0.5"
+            aria-hidden="true"
+          >
+            <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+            <circle cx="12" cy="7" r="4" />
+          </svg>
+        </a>
+      </div>
 
       {/* Mobile menu button */}
       <div class="md:hidden p-2 rounded-lg text-zinc-800 dark:text-zinc-100" aria-label="Menú móvil">

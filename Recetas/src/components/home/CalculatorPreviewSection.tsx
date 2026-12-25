@@ -42,7 +42,7 @@ export const CalculatorPreviewSection: React.FC = () => {
               delay: shouldReduceMotion ? 0 : 0.08,
               ease: EASE_OUT_STRONG,
             }}
-            className="text-zinc-400 text-xs sm:text-sm md:text-base leading-relaxed font-medium tracking-[-0.01em] max-w-2xl mx-auto"
+            className="text-zinc-600 dark:text-zinc-400 text-xs sm:text-sm md:text-base leading-relaxed font-medium tracking-[-0.01em] max-w-2xl mx-auto"
           >
             Optimiza tus porciones, calcula valores nutricionales precisos en
             segundos y recibe sugerencias inteligentes de platos a partir de
@@ -73,7 +73,7 @@ export const CalculatorPreviewSection: React.FC = () => {
           <BentoGridItem
             className="md:col-span-1"
             icon={
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-b from-[#c89a74]/25 to-[#c89a74]/10 border border-[#eabe9b]/30 text-[#eabe9b] shadow-[0_8px_20px_-4px_rgba(200,154,116,0.3),inset_0_1px_0_0_rgba(255,255,255,0.22)] flex items-center justify-center shrink-0">
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-b from-[#c89a74]/25 to-[#c89a74]/10 border border-[#c89a74]/40 dark:border-[#eabe9b]/30 text-[#8c5a32] dark:text-[#eabe9b] shadow-[0_8px_20px_-4px_rgba(200,154,116,0.22)] dark:shadow-[0_8px_20px_-4px_rgba(200,154,116,0.3),inset_0_1px_0_0_rgba(255,255,255,0.22)] flex items-center justify-center shrink-0">
                 <Utensils className="w-4 h-4" />
               </div>
             }
@@ -85,7 +85,7 @@ export const CalculatorPreviewSection: React.FC = () => {
           <BentoGridItem
             className="md:col-span-1"
             icon={
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-b from-[#c89a74]/25 to-[#c89a74]/10 border border-[#eabe9b]/30 text-[#eabe9b] shadow-[0_8px_20px_-4px_rgba(200,154,116,0.3),inset_0_1px_0_0_rgba(255,255,255,0.22)] flex items-center justify-center shrink-0">
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-b from-[#c89a74]/25 to-[#c89a74]/10 border border-[#c89a74]/40 dark:border-[#eabe9b]/30 text-[#8c5a32] dark:text-[#eabe9b] shadow-[0_8px_20px_-4px_rgba(200,154,116,0.22)] dark:shadow-[0_8px_20px_-4px_rgba(200,154,116,0.3),inset_0_1px_0_0_rgba(255,255,255,0.22)] flex items-center justify-center shrink-0">
                 <Scale className="w-4 h-4" />
               </div>
             }
@@ -97,7 +97,7 @@ export const CalculatorPreviewSection: React.FC = () => {
           <BentoGridItem
             className="md:col-span-1"
             icon={
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-b from-[#c89a74]/25 to-[#c89a74]/10 border border-[#eabe9b]/30 text-[#eabe9b] shadow-[0_8px_20px_-4px_rgba(200,154,116,0.3),inset_0_1px_0_0_rgba(255,255,255,0.22)] flex items-center justify-center shrink-0">
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-b from-[#c89a74]/25 to-[#c89a74]/10 border border-[#c89a74]/40 dark:border-[#eabe9b]/30 text-[#8c5a32] dark:text-[#eabe9b] shadow-[0_8px_20px_-4px_rgba(200,154,116,0.22)] dark:shadow-[0_8px_20px_-4px_rgba(200,154,116,0.3),inset_0_1px_0_0_rgba(255,255,255,0.22)] flex items-center justify-center shrink-0">
                 <Sparkles className="w-4 h-4" />
               </div>
             }

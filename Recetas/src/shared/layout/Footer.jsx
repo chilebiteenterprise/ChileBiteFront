@@ -102,16 +102,6 @@ export default function Footer() {
                 >
                   <Youtube className="w-4 h-4" />
                 </a>
-
-                <a
-                  href="#"
-                  aria-label="X / Twitter de ChileBite"
-                  className="w-10 h-10 rounded-2xl flex items-center justify-center bg-surface-muted/60 dark:bg-[#202026] text-text-muted dark:text-zinc-400 hover:text-white hover:bg-zinc-900 border border-border-subtle dark:border-zinc-800 hover:border-transparent transition-all duration-300 hover:scale-110 shadow-2xs"
-                >
-                  <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z" />
-                  </svg>
-                </a>
               </div>
             </div>
           </div>

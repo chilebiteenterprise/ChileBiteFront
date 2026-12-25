@@ -637,7 +637,7 @@ function MacroCalculatorInner() {
         <h1 className="text-4xl md:text-5xl font-black text-gray-900 dark:text-white tracking-tight mb-3">
           Calculadora de <span className="text-[#A0522D]">Macronutrientes</span>
         </h1>
-        <p className="text-gray-500 dark:text-gray-400 max-w-xl mx-auto leading-relaxed text-sm">
+        <p className="text-gray-600 dark:text-gray-300 max-w-xl mx-auto leading-relaxed text-sm">
           Añade ingredientes y calcula en tiempo real la nutrición de tu plato.
           Datos basados en nuestro dataset normalizado.
         </p>
@@ -822,7 +822,7 @@ function MacroCalculatorInner() {
                 </span>
               )}
             </h2>
-            <span className="text-xs font-semibold text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-800 px-3 py-1.5 rounded-full">
+            <span className="text-xs font-semibold text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-800 px-3 py-1.5 rounded-full">
               {Object.keys(completedSteps).filter(k => completedSteps[k]).length} / {recipeSteps.length} completados
             </span>
           </div>

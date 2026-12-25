@@ -2,8 +2,8 @@
 title: "Degustando el Maipo: Nuestra Primera Parada en Pirque"
 description: "Comenzamos la ruta en el corazón del Valle del Maipo, descubriendo sabores tradicionales y vinos de clase mundial."
 pubDate: 2026-03-30
-heroImage: "/images/blog/pirque.webp"
-videoUrl: "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+heroImage: "/images/Titulo.webp"
+videoUrl: "https://www.youtube.com/watch?v=4iNqHXi9DM4"
 location:
   lat: -33.6422
   lng: -70.5791
@@ -20,8 +20,6 @@ Aquí pudimos degustar algunas de las mejores empanadas de pino de la zona y vis
 1. **Empanadas de Horno**: Masa delgada, carne picada y el toque justo de cebolla.
 2. **Cabernet Sauvignon**: El sello distintivo de esta zona vitivinícola.
 
-Mira el video completo de nuestra experiencia aquí abajo:
-
-<Video component="YouTube" id="dQw4w9WgXcQ" />
+Mira el video completo de nuestra experiencia aquí abajo.
 
 ¡Nos vemos en la siguiente parada!

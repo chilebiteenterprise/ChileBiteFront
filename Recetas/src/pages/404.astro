@@ -6,6 +6,7 @@ import Footer from "@/shared/layout/Footer";
 import BaseHead from "@/shared/layout/BaseHead.astro";
 ---
 
+<!doctype html>
 <html lang="es">
   <head>
     <BaseHead
@@ -231,13 +232,16 @@ import BaseHead from "@/shared/layout/BaseHead.astro";
               font-size="36"
               fill="currentColor"
               stroke="none"
-              class="animate-text-reveal font-inter">404</text
+              class="animate-text-reveal font-inter pointer-events-none">404</text
             >
 
             <!-- Tilted Cloche (Dome Cover) -->
             <g
               class="animate-dome cursor-pointer group/dome"
               id="cloche-dome"
+              role="button"
+              tabindex="0"
+              aria-label="Destapar cloche animado" pointer-events="bounding-box"
               style="outline: none;"
             >
               <!-- Dome handle -->
@@ -298,6 +302,12 @@ import BaseHead from "@/shared/layout/BaseHead.astro";
         const colors = ["#bc8a5f", "#d4a373", "#eabe9b", "#b08969"];
 
         if (clocheDome && container) {
+          clocheDome.addEventListener("keydown", (event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              clocheDome.click();
+            }
+          });
           clocheDome.addEventListener("click", () => {
             // Trigger smooth click open-release animation
             clocheDome.classList.add("animate-open-click");

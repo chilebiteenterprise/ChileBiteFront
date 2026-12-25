@@ -7,10 +7,12 @@ import VideoEmbed from '@/components/common/VideoEmbed.astro';
 import { getCollection, render } from 'astro:content';
 import BaseHead from '@/shared/layout/BaseHead.astro';
 
+export const prerender = true;
+
 export async function getStaticPaths() {
   const posts = await getCollection('blog');
-  return posts.map(post => ({
-    params: { slug: post.slug },
+  return posts.map((post) => ({
+    params: { slug: post.slug || post.id.replace(/\.mdx?$/, '') },
     props: post,
   }));
 }
@@ -18,12 +20,25 @@ export async function getStaticPaths() {
 const post = Astro.props;
 const { Content } = await render(post);
 
-// Map common components to MDX
-const components = {
-  Video: VideoEmbed,
-};
+function extractYouTubeId(rawUrl?: string) {
+  if (!rawUrl) return null;
+  try {
+    const u = new URL(rawUrl);
+    if (u.hostname.includes('youtu.be')) return u.pathname.replace('/', '') || null;
+    if (u.searchParams.has('v')) return u.searchParams.get('v');
+    const parts = u.pathname.split('/').filter(Boolean);
+    const embedIdx = parts.indexOf('embed');
+    if (embedIdx !== -1 && parts[embedIdx + 1]) return parts[embedIdx + 1];
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+const youtubeId = extractYouTubeId(post.data.videoUrl);
 ---
 
+<!doctype html>
 <html lang="es">
   <head>
     <BaseHead 
@@ -68,7 +83,7 @@ const components = {
 
         {/* Featured Image or main video could be here */}
         {post.data.heroImage && (
-          <div class="rounded-3xl overflow-hidden shadow-2xl border border-white/10 mb-12 relative group h-[400px] md:h-[500px]">
+          <div class="rounded-3xl overflow-hidden shadow-2xl border border-gray-200 dark:border-white/10 mb-12 relative group h-[400px] md:h-[500px]">
             <img 
                src={post.data.heroImage} 
                alt={post.data.title} 
@@ -78,20 +93,51 @@ const components = {
           </div>
         )}
 
-        {/* MDX Content */}
-        <div class="prose prose-invert prose-lg max-w-none 
-          prose-headings:text-white prose-headings:font-black
-          prose-p:text-gray-300 prose-p:leading-relaxed
-          prose-a:text-[#b08968] prose-a:no-underline hover:prose-a:underline
-          prose-strong:text-white prose-blockquote:border-l-[#b08968] prose-blockquote:bg-gray-900/50 prose-blockquote:p-6 prose-blockquote:rounded-r-2xl
+        {/* Content */}
+        <div class="prose dark:prose-invert prose-lg max-w-none 
+          prose-headings:text-gray-900 dark:prose-headings:text-white prose-headings:font-black
+          prose-p:text-gray-700 dark:prose-p:text-gray-300 prose-p:leading-relaxed
+          prose-li:text-gray-700 dark:prose-li:text-gray-300
+          prose-a:text-[#7c5838] dark:prose-a:text-[#dfb895] prose-a:no-underline hover:prose-a:underline
+          prose-strong:text-gray-900 dark:prose-strong:text-white prose-blockquote:border-l-[#b08968] prose-blockquote:bg-amber-50/70 dark:prose-blockquote:bg-gray-900/50 prose-blockquote:p-6 prose-blockquote:rounded-r-2xl
           prose-img:rounded-3xl prose-img:shadow-xl
           space-y-8"
         >
-          <Content components={components} />
+          <Content />
         </div>
 
+        {youtubeId && (
+          <div class="mt-10">
+            <VideoEmbed platform="YouTube" id={youtubeId} />
+          </div>
+        )}
+
+        {/* Tarjetas relacionadas de la ruta */}
+        <section aria-labelledby="related-route-heading" class="mt-16 pt-10 border-t border-gray-200 dark:border-white/10">
+          <h2 id="related-route-heading" class="text-2xl font-black text-gray-900 dark:text-white mb-6">
+            Explora los Sabores de esta Ruta
+          </h2>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <a href="/recipes" class="group rounded-2xl p-6 bg-white dark:bg-zinc-900/70 border border-gray-200 dark:border-white/10 hover:border-[#b08968] transition-all shadow-sm hover:-translate-y-1">
+              <span class="text-[11px] font-black uppercase tracking-widest text-[#7c5838] dark:text-[#dfb895]">Recetario</span>
+              <h3 class="text-lg font-bold text-gray-900 dark:text-white mt-2 group-hover:text-[#7c5838] dark:group-hover:text-[#dfb895] transition-colors">Empanadas y Platos Típicos</h3>
+              <p class="text-sm text-gray-600 dark:text-gray-300 mt-2">Prepara paso a paso las recetas tradicionales que probamos en el Valle del Maipo.</p>
+            </a>
+            <a href="/marketplace" class="group rounded-2xl p-6 bg-white dark:bg-zinc-900/70 border border-gray-200 dark:border-white/10 hover:border-emerald-600 transition-all shadow-sm hover:-translate-y-1">
+              <span class="text-[11px] font-black uppercase tracking-widest text-emerald-700 dark:text-emerald-400">Marketplace</span>
+              <h3 class="text-lg font-bold text-gray-900 dark:text-white mt-2 group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors">Ferias y Productores Locales</h3>
+              <p class="text-sm text-gray-600 dark:text-gray-300 mt-2">Encuentra ingredientes frescos de la zona central directo con sus productores.</p>
+            </a>
+            <a href="/calculadora" class="group rounded-2xl p-6 bg-white dark:bg-zinc-900/70 border border-gray-200 dark:border-white/10 hover:border-[#b08968] transition-all shadow-sm hover:-translate-y-1">
+              <span class="text-[11px] font-black uppercase tracking-widest text-[#7c5838] dark:text-[#dfb895]">Nutrición IA</span>
+              <h3 class="text-lg font-bold text-gray-900 dark:text-white mt-2 group-hover:text-[#7c5838] dark:group-hover:text-[#dfb895] transition-colors">Calculadora de Macros</h3>
+              <p class="text-sm text-gray-600 dark:text-gray-300 mt-2">Calcula las calorías y macros de tus platos chilenos favoritos al instante.</p>
+            </a>
+          </div>
+        </section>
+
         {/* Back Link */}
-        <div class="mt-20 pt-10 border-t border-gray-200 dark:border-white/10">
+        <div class="mt-12 pt-8 border-t border-gray-200 dark:border-white/10">
           <a href="/blog" class="inline-flex items-center space-x-3 text-gray-900 dark:text-white font-black hover:text-[#b08968] transition-all group">
             <svg class="w-4 h-4 group-hover:-translate-x-1 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 12H5m7 7l-7-7 7-7"/></svg>
             <span>Volver a la Ruta</span>
@@ -105,19 +151,32 @@ const components = {
 </html>
 
 <style is:global>
-  /* Standard Tailwind Typography (prose) equivalent overrides */
-  .prose h2 { 
-    font-size: 1.875rem; 
-    line-height: 2.25rem;
-    font-weight: 700;
-    margin-top: 3rem;
-    margin-bottom: 1.5rem;
+  .prose h1,
+  .prose h2,
+  .prose h3 {
+    font-weight: 800;
+    margin-top: 2.25rem;
+    margin-bottom: 1rem;
+    color: rgb(17 24 39);
+  }
+  .dark .prose h1,
+  .dark .prose h2,
+  .dark .prose h3 {
     color: white;
   }
-  .prose p { 
+  .prose h2 {
+    font-size: 1.875rem;
+    line-height: 2.25rem;
+  }
+  .prose p,
+  .prose li {
     font-size: 1.125rem;
     line-height: 1.75rem;
-    color: rgb(209 213 219); /* text-gray-300 */
-    margin-bottom: 1.5rem;
+    color: rgb(55 65 81);
+    margin-bottom: 1.25rem;
+  }
+  .dark .prose p,
+  .dark .prose li {
+    color: rgb(209 213 219);
   }
 </style>

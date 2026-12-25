@@ -13,8 +13,8 @@ let recipesList: any[] = [];
 try {
   const { data } = await supabase
     .from('core_receta')
-    .select('id, nombre, descripcion')
-    .order('created_at', { ascending: false });
+    .select('id, nombre, descripcion_corta')
+    .order('fecha_creacion', { ascending: false });
   if (data) {
     recipesList = data;
   }
@@ -23,6 +23,7 @@ try {
 }
 ---
 
+<!doctype html>
 <html lang="es">
   <head>
     <BaseHead 
@@ -34,7 +35,7 @@ try {
   </head>
 
   <body
-    class="transition-colors duration-300 min-h-screen flex flex-col antialiased"
+    class="transition-colors duration-300 min-h-screen flex flex-col antialiased w-full max-w-full overflow-x-clip"
   >
     <Navbar client:only="react">
       <div slot="fallback">
@@ -43,7 +44,8 @@ try {
     </Navbar>
 
     <!-- Wrapper normal debajo del navbar -->
-    <main class="flex-grow pt-20 pb-5 min-h-[calc(100vh-80px)]">
+    <main class="flex-grow pt-20 pb-5 min-h-[calc(100vh-80px)] w-full max-w-full overflow-x-clip">
+      <h1 class="sr-only">Recetario ChileBite</h1>
       <RecipeGrid client:load />
 
       <!-- Enlaces internos accesibles para rastreadores de motores de búsqueda (SEO Internal Linking) -->
@@ -54,7 +56,7 @@ try {
             {recipesList.map((r) => (
               <li>
                 <a href={`/recipes/${r.id}`}>{r.nombre}</a>
-                {r.descripcion && <p>{r.descripcion}</p>}
+                {r.descripcion_corta && <p>{r.descripcion_corta}</p>}
               </li>
             ))}
           </ul>

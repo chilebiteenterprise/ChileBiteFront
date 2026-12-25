@@ -95,8 +95,11 @@ export const SellerCatalogView: React.FC<SellerCatalogViewProps> = ({ locale: in
     ? `https://wa.me/${locale.whatsappNumber.replace(/\+/g, '')}?text=${encodeURIComponent(`¡Hola ${locale.name}! Encontré su puesto en ChileBite y quisiera consultar por sus productos y disponibilidad.`)}`
     : null;
 
-  const fullAddress = locale.address 
-    ? `${locale.address}, ${locale.commune || locale.region}` 
+  const areaLabel = locale.commune || locale.region;
+  const fullAddress = locale.address
+    ? areaLabel && locale.address.toLowerCase().includes(areaLabel.toLowerCase())
+      ? locale.address
+      : `${locale.address}, ${areaLabel}`
     : `${locale.commune || ''}, ${locale.region}`;
 
   return (
@@ -245,6 +248,7 @@ export const SellerCatalogView: React.FC<SellerCatalogViewProps> = ({ locale: in
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 mp-text-subtle" />
             <input
               type="text"
+              aria-label="Buscar producto en el catálogo"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Buscar en el catálogo..."

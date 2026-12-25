@@ -315,8 +315,8 @@ html.dark ::-webkit-scrollbar-thumb:hover {
   --mp-border-strong: #d4d4d8;
   --mp-text-title: #09090b;
   --mp-text-body: #18181b;
-  --mp-text-muted: #71717a;
-  --mp-text-subtle: #a1a1aa;
+  --mp-text-muted: #52525b;
+  --mp-text-subtle: #71717a;
 }
 
 html.dark {

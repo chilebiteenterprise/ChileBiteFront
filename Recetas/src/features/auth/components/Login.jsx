@@ -4,12 +4,12 @@ import { supabase } from '@/lib/supabaseClient';
 import { useAuth, AuthProvider } from '@/features/auth/context/AuthContext';
 import { Toast, toast, Alert } from "@heroui/react";
 
-function LoginContent() {
+function LoginContent({ initialMode = 'register' }) {
   const { loginWithGoogle, loginWithEmail, verifyMfaCode } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [isLogin, setIsLogin] = useState(false); 
-  const [isForgotPw, setIsForgotPw] = useState(false); 
+  const [isLogin, setIsLogin] = useState(initialMode === 'login');
+  const [isForgotPw, setIsForgotPw] = useState(initialMode === 'forgot');
   const [mfaChallenge, setMfaChallenge] = useState(null);
   const [mfaCode, setMfaCode] = useState("");
   const [formData, setFormData] = useState({
@@ -71,7 +71,7 @@ function LoginContent() {
     try {
       if (isForgotPw) {
         const { error } = await supabase.auth.resetPasswordForEmail(formData.email, {
-          redirectTo: `${window.location.origin}/RecuperarPassword`,
+          redirectTo: `${window.location.origin}/auth/reset-password`,
         });
         if (error) throw error;
         toast.success("Te enviamos instrucciones a tu correo para restablecer tu contraseña.");
@@ -163,6 +163,8 @@ function LoginContent() {
               <input
                 type="text"
                 inputMode="numeric"
+                autoComplete="one-time-code"
+                aria-label="Código 2FA"
                 maxLength={6}
                 value={mfaCode}
                 onChange={(e) => {
@@ -181,7 +183,7 @@ function LoginContent() {
                 <label className="text-xs font-bold text-default-600 uppercase tracking-widest ml-1">Username</label>
                 <div className="relative mt-1">
                   <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#b08968]" />
-                  <input type="text" name="username" value={formData.username} onChange={handleChange} placeholder="nombre_usuario"
+                  <input type="text" name="username" autoComplete="username" aria-label="Nombre de usuario" value={formData.username} onChange={handleChange} placeholder="nombre_usuario"
                     className="w-full pl-12 pr-4 py-4 rounded-2xl bg-field hover:bg-field-hover border-2 border-transparent focus:border-[#b08968] focus:bg-default text-foreground outline-none transition-all font-medium placeholder-default-500" />
                 </div>
                 {errors.username && <p className="text-danger-500 text-xs mt-1 ml-1 font-bold">{errors.username}</p>}
@@ -189,13 +191,13 @@ function LoginContent() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                <div>
                   <label className="text-xs font-bold text-default-600 uppercase tracking-widest ml-1">Nombres</label>
-                  <input type="text" name="nombres" value={formData.nombres} onChange={handleChange} placeholder="Juan"
+                  <input type="text" name="nombres" autoComplete="given-name" aria-label="Nombres" value={formData.nombres} onChange={handleChange} placeholder="Juan"
                     className="w-full px-5 py-4 mt-1 rounded-2xl bg-field hover:bg-field-hover border-2 border-transparent focus:border-[#b08968] focus:bg-default text-foreground outline-none transition-all font-medium placeholder-default-500" />
                   {errors.nombres && <p className="text-danger-500 text-xs mt-1 font-bold">{errors.nombres}</p>}
                </div>
                <div>
                   <label className="text-xs font-bold text-default-600 uppercase tracking-widest ml-1">Apellido</label>
-                  <input type="text" name="apellido_paterno" value={formData.apellido_paterno} onChange={handleChange} placeholder="Pérez"
+                  <input type="text" name="apellido_paterno" autoComplete="family-name" aria-label="Apellido" value={formData.apellido_paterno} onChange={handleChange} placeholder="Pérez"
                     className="w-full px-5 py-4 mt-1 rounded-2xl bg-field hover:bg-field-hover border-2 border-transparent focus:border-[#b08968] focus:bg-default text-foreground outline-none transition-all font-medium placeholder-default-500" />
                   {errors.apellido_paterno && <p className="text-danger-500 text-xs mt-1 font-bold">{errors.apellido_paterno}</p>}
                </div>
@@ -207,7 +209,7 @@ function LoginContent() {
           <label className="text-xs font-bold text-default-600 uppercase tracking-widest ml-1">Correo Electrónico</label>
           <div className="relative mt-1">
             <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#b08968]" />
-            <input type="email" name="email" value={formData.email} onChange={handleChange} placeholder="ejemplo@correo.com"
+            <input type="email" name="email" autoComplete="email" aria-label="Correo electrónico" value={formData.email} onChange={handleChange} placeholder="ejemplo@correo.com"
               className="w-full pl-12 pr-4 py-4 rounded-2xl bg-field hover:bg-field-hover border-2 border-transparent focus:border-[#b08968] focus:bg-default text-foreground outline-none transition-all font-medium placeholder-default-500" />
           </div>
           {errors.email && <p className="text-danger-500 text-xs mt-1 ml-1 font-bold">{errors.email}</p>}
@@ -219,9 +221,14 @@ function LoginContent() {
               <label className="text-xs font-bold text-default-600 uppercase tracking-widest ml-1">Contraseña</label>
             <div className="relative mt-1">
               <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#b08968]" />
-              <input type={showPassword ? "text" : "password"} name="password" value={formData.password} onChange={handleChange} placeholder="••••••••"
+              <input type={showPassword ? "text" : "password"} name="password" autoComplete={isLogin ? "current-password" : "new-password"} aria-label="Contraseña" value={formData.password} onChange={handleChange} placeholder="••••••••"
                 className="w-full pl-12 pr-12 py-4 rounded-2xl bg-field hover:bg-field-hover border-2 border-transparent focus:border-[#b08968] focus:bg-default text-foreground outline-none transition-all font-medium placeholder-default-500" />
-              <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-4 top-1/2 -translate-y-1/2 text-default-500 hover:text-[#b08968] transition-colors">
+              <button
+                type="button"
+                aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-4 top-1/2 -translate-y-1/2 text-default-500 hover:text-[#7c5838] dark:hover:text-[#dfb895] transition-colors"
+              >
                 {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
               </button>
             </div>
@@ -240,7 +247,7 @@ function LoginContent() {
               <label className="text-xs font-bold text-default-600 uppercase tracking-widest ml-1">Confirmar</label>
               <div className="relative mt-1">
                 <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#b08968]" />
-                <input type="password" name="confirmPassword" value={formData.confirmPassword} onChange={handleChange} placeholder="••••••••"
+                <input type="password" name="confirmPassword" autoComplete="new-password" aria-label="Confirmar contraseña" value={formData.confirmPassword} onChange={handleChange} placeholder="••••••••"
                   className="w-full pl-12 pr-4 py-4 rounded-2xl bg-field hover:bg-field-hover border-2 border-transparent focus:border-[#b08968] focus:bg-default text-foreground outline-none transition-all font-medium placeholder-default-500" />
               </div>
               {errors.confirmPassword && <p className="text-danger-500 text-xs mt-1 ml-1 font-bold">{errors.confirmPassword}</p>}
@@ -250,8 +257,8 @@ function LoginContent() {
         )}
 
         <button type="submit" disabled={loading}
-          className="w-full py-4 rounded-2xl text-white font-extrabold text-lg transition-all hover:scale-[1.02] active:scale-95 disabled:opacity-50 shadow-xl shadow-[#b08968]/30 dark:shadow-[#b08968]/20 mt-4 flex items-center justify-center gap-2"
-          style={{ backgroundColor: "#b08968" }}>
+          className="w-full py-4 rounded-2xl text-white font-extrabold text-lg transition-all hover:scale-[1.02] active:scale-95 disabled:opacity-50 shadow-xl shadow-[#7c5838]/30 dark:shadow-[#7c5838]/20 mt-4 flex items-center justify-center gap-2"
+          style={{ backgroundColor: "#7c5838" }}>
           {loading ? <Loader2 className="w-6 h-6 animate-spin" /> : (mfaChallenge ? "Verificar código" : isForgotPw ? "Enviar enlace mágico" : isLogin ? "Entrar ahora" : "Completar Registro")}
         </button>
 
@@ -298,10 +305,10 @@ function LoginContent() {
   );
 }
 
-export default function LoginRegister() {
+export default function LoginRegister({ initialMode = 'register' } = {}) {
   return (
     <AuthProvider>
-      <LoginContent />
+      <LoginContent initialMode={initialMode} />
     </AuthProvider>
   );
 }

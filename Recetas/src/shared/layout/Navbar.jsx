@@ -196,7 +196,7 @@ function NavbarContent() {
     const form = e.target;
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(form.email.value, {
-        redirectTo: `${window.location.origin}/RecuperarPassword`,
+        redirectTo: `${window.location.origin}/auth/reset-password`,
       });
       if (error) throw error;
       toast.success("Te enviamos instrucciones a tu correo.");
@@ -249,6 +249,8 @@ function NavbarContent() {
         <input
           type="text"
           inputMode="numeric"
+          autoComplete="one-time-code"
+          aria-label="Código autenticador"
           maxLength={6}
           value={mfaCode}
           onChange={(e) => {
@@ -348,7 +350,7 @@ function NavbarContent() {
                           <label className="block text-xs font-bold text-zinc-600 dark:text-zinc-300 mb-1 ml-1 uppercase tracking-wide">Email</label>
                           <div className="relative">
                             <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-brand-primary dark:text-[#f0a262]" />
-                            <input type="email" name="email" required className="w-full pl-10 pr-4 py-3 border-2 border-zinc-200 dark:border-zinc-700 rounded-xl outline-none bg-zinc-50 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:border-brand-primary transition-colors font-medium" placeholder="tu@email.com" />
+                            <input type="email" name="email" autoComplete="email" aria-label="Correo electrónico" required className="w-full pl-10 pr-4 py-3 border-2 border-zinc-200 dark:border-zinc-700 rounded-xl outline-none bg-zinc-50 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:border-brand-primary transition-colors font-medium" placeholder="tu@email.com" />
                           </div>
                         </div>
 
@@ -386,7 +388,7 @@ function NavbarContent() {
                               <label className="block text-xs font-bold text-zinc-600 dark:text-zinc-300 mb-1 ml-1 uppercase tracking-wide">Email</label>
                               <div className="relative">
                                 <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-brand-primary dark:text-[#f0a262]" />
-                                <input type="email" name="email" required className="w-full pl-10 pr-4 py-3 border-2 border-zinc-200 dark:border-zinc-700 rounded-xl outline-none bg-zinc-50 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:border-brand-primary transition-colors font-medium" placeholder="tu@email.com" />
+                                <input type="email" name="email" autoComplete="email" aria-label="Correo electrónico" required className="w-full pl-10 pr-4 py-3 border-2 border-zinc-200 dark:border-zinc-700 rounded-xl outline-none bg-zinc-50 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:border-brand-primary transition-colors font-medium" placeholder="tu@email.com" />
                               </div>
                             </div>
 
@@ -401,6 +403,8 @@ function NavbarContent() {
                                 <input 
                                   type={showPassword ? "text" : "password"} 
                                   name="password" 
+                                  autoComplete="current-password"
+                                  aria-label="Contraseña"
                                   required 
                                   className="w-full pl-10 pr-11 py-3 border-2 border-zinc-200 dark:border-zinc-700 rounded-xl outline-none bg-zinc-50 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:border-brand-primary transition-colors font-medium" 
                                   placeholder="••••••••" 
@@ -569,13 +573,15 @@ function NavbarContent() {
                       renderMfaChallengeForm()
                     ) : (
                       <>
-                        <input type="email" name="email" placeholder="Email" className="w-full px-5 py-3.5 border-2 border-transparent bg-field text-foreground placeholder-default-500 focus:border-brand-primary focus:bg-default rounded-xl outline-none transition-all font-medium" />
+                        <input type="email" name="email" autoComplete="email" aria-label="Correo electrónico" placeholder="Email" className="w-full px-5 py-3.5 border-2 border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/90 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:border-brand-primary rounded-xl outline-none transition-all font-medium" />
                         <div className="relative">
                           <input 
                             type={showPassword ? "text" : "password"} 
                             name="password" 
+                            autoComplete="current-password"
+                            aria-label="Contraseña"
                             placeholder="Contraseña" 
-                            className="w-full px-5 pr-12 py-3.5 border-2 border-transparent bg-field text-foreground placeholder-default-500 focus:border-brand-primary focus:bg-default rounded-xl outline-none transition-all font-medium" 
+                            className="w-full px-5 pr-12 py-3.5 border-2 border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/90 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:border-brand-primary rounded-xl outline-none transition-all font-medium" 
                           />
                           <button
                             type="button"
@@ -630,7 +636,7 @@ function NavbarContent() {
                       </button>
                       <div className="flex justify-between items-center text-sm pt-4 px-2">
                         <a href="/auth/register" onClick={() => setIsMobileMenuOpen(false)} className="font-extrabold text-brand-primary dark:text-[#f0a262] hover:underline">Crear cuenta</a>
-                        <a href="/auth/login" onClick={() => setIsMobileMenuOpen(false)} className="text-default-500 font-medium hover:text-default-700">¿Olvidaste tu contraseña?</a>
+                        <a href="/auth/forgot-password" onClick={() => setIsMobileMenuOpen(false)} className="text-default-500 font-medium hover:text-default-700">¿Olvidaste tu contraseña?</a>
                       </div>
                     </>
                   )}

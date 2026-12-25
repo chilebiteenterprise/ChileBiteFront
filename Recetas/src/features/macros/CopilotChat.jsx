@@ -228,6 +228,15 @@ export default function CopilotChat({
   const [showCheckoutModal, setShowCheckoutModal] = useState(false);
   const messagesEndRef = useRef(null);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') onClose?.();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   // Load history from localStorage on mount
   useEffect(() => {
     const savedHistory = localStorage.getItem('chefIA_history');
@@ -798,7 +807,7 @@ export default function CopilotChat({
     <>
       {/* Backdrop para móviles o si queremos tapar el resto */}
       <div
-        className={`fixed inset-0 bg-black/40 backdrop-blur-sm z-40 transition-opacity duration-500 ${
+        className={`fixed inset-0 bg-black/50 backdrop-blur-sm z-[115] transition-opacity duration-500 ${
           isOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
         } lg:hidden`}
         onClick={onClose}
@@ -806,9 +815,12 @@ export default function CopilotChat({
 
       {/* Drawer desplegable */}
       <div
-        className={`fixed top-0 right-0 h-full w-full sm:w-[450px] z-50 transform transition-transform duration-500 cubic-bezier(0.4, 0, 0.2, 1) ${
+        role="dialog"
+        aria-modal="false"
+        aria-label="Chef IA"
+        className={`fixed top-0 right-0 h-[100dvh] w-full sm:w-[450px] z-[120] transform transition-transform duration-500 cubic-bezier(0.4, 0, 0.2, 1) ${
           isOpen ? 'translate-x-0' : 'translate-x-full'
-        } bg-[#19120f]/80 backdrop-blur-[20px] border-l border-white/10 shadow-[0_0_40px_rgba(0,0,0,0.5)] flex flex-col text-[#efdfd9]`}
+        } bg-[#19120f]/92 backdrop-blur-[20px] border-l border-white/10 shadow-[0_0_40px_rgba(0,0,0,0.5)] flex flex-col text-[#efdfd9]`}
       >
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b border-white/10">
@@ -956,6 +968,7 @@ export default function CopilotChat({
           <div className="relative flex items-center">
             <input
               type="text"
+              aria-label="Escribe tu consulta para Chef IA"
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleSend()}

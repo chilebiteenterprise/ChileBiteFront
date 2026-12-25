@@ -13,6 +13,7 @@ import CommunitySection from "@/components/home/CommunitySection";
 import BusinessCTASection from "@/components/home/BusinessCTASection";
 ---
 
+<!doctype html>
 <html lang="es">
   <head>
     <BaseHead
@@ -23,7 +24,7 @@ import BusinessCTASection from "@/components/home/BusinessCTASection";
   </head>
 
   <body
-    class="bg-[#111317] text-zinc-100 selection:bg-[#c89a74] selection:text-[#1c1208] transition-colors duration-300 antialiased overflow-x-hidden min-h-screen flex flex-col justify-between"
+    class="bg-[#FBF9F6] dark:bg-[#111317] text-zinc-900 dark:text-zinc-100 selection:bg-[#c89a74] selection:text-[#1c1208] transition-colors duration-300 antialiased overflow-x-hidden min-h-screen flex flex-col justify-between"
   >
     <Navbar client:only="react">
       <div slot="fallback">
@@ -31,7 +32,7 @@ import BusinessCTASection from "@/components/home/BusinessCTASection";
       </div>
     </Navbar>
 
-    <main class="flex-grow bg-[#111317]">
+    <main class="flex-grow bg-[#FBF9F6] dark:bg-[#111317] transition-colors duration-300">
       <HeroSection client:load />
       <ValuePropsSection client:load />
       <CalculatorPreviewSection client:load />

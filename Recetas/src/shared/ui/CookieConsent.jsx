@@ -34,16 +34,16 @@ export default function CookieConsent() {
       aria-label="Aviso de cookies y consentimiento"
       className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:max-w-md z-50 animate-in fade-in slide-in-from-bottom-5 duration-500"
     >
-      <div className="relative p-5 rounded-3xl bg-neutral-900/95 dark:bg-zinc-900/95 backdrop-blur-xl border border-amber-500/20 shadow-[0_10px_40px_rgba(0,0,0,0.5)] text-zinc-100 flex flex-col gap-3.5">
+      <div className="relative p-5 rounded-3xl bg-white/95 dark:bg-zinc-900/95 backdrop-blur-xl border border-[#decbb6] dark:border-amber-500/20 shadow-[0_12px_40px_rgba(28,18,8,0.16)] dark:shadow-[0_10px_40px_rgba(0,0,0,0.5)] text-zinc-800 dark:text-zinc-100 flex flex-col gap-3.5 transition-colors">
         {/* Glow sutil de marca */}
         <div className="pointer-events-none absolute -top-10 -right-10 w-32 h-32 bg-[#b08968]/20 rounded-full blur-2xl" />
 
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-[#b08968]/20 text-[#f0a262] flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-xl bg-[#b08968]/15 dark:bg-[#b08968]/20 text-[#7c5838] dark:text-[#f0a262] flex items-center justify-center shrink-0">
               <Cookie className="w-4 h-4" />
             </div>
-            <h4 className="text-sm font-bold tracking-tight text-white">
+            <h4 className="text-sm font-bold tracking-tight text-zinc-900 dark:text-white">
               Privacidad y Cookies
             </h4>
           </div>
@@ -51,27 +51,27 @@ export default function CookieConsent() {
           <button
             type="button"
             onClick={() => handleAccept("necessary")}
-            className="text-zinc-400 hover:text-white transition-colors p-1"
+            className="text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white transition-colors p-1"
             aria-label="Cerrar aviso de cookies"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <p className="text-xs text-zinc-300 leading-relaxed">
+        <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed">
           En ChileBite utilizamos cookies esenciales, analíticas y de publicidad (como{" "}
-          <strong className="text-[#f0a262]">Google AdSense</strong>) para optimizar tu experiencia y financiar la plataforma. Además, solicitamos acceso opcional a tu{" "}
-          <strong className="text-emerald-400">geolocalización</strong> de forma privada para calcular distancias a ferias y locales cercanos. Consulta los detalles en nuestra{" "}
+          <strong className="text-[#7c5838] dark:text-[#f0a262]">Google AdSense</strong>) para optimizar tu experiencia y financiar la plataforma. Además, solicitamos acceso opcional a tu{" "}
+          <strong className="text-emerald-700 dark:text-emerald-400">geolocalización</strong> de forma privada para calcular distancias a ferias y locales cercanos. Consulta los detalles en nuestra{" "}
           <a
             href="/privacidad"
-            className="text-[#f0a262] underline hover:text-amber-300 transition-colors"
+            className="text-[#7c5838] dark:text-[#f0a262] underline hover:text-[#5c3e24] dark:hover:text-amber-300 transition-colors"
           >
             Política de Privacidad
           </a>{" "}
           y{" "}
           <a
             href="/terminos"
-            className="text-[#f0a262] underline hover:text-amber-300 transition-colors"
+            className="text-[#7c5838] dark:text-[#f0a262] underline hover:text-[#5c3e24] dark:hover:text-amber-300 transition-colors"
           >
             Términos de Uso
           </a>
@@ -82,7 +82,7 @@ export default function CookieConsent() {
           <button
             type="button"
             onClick={() => handleAccept("necessary")}
-            className="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-zinc-300 hover:text-white hover:bg-white/10 transition-colors"
+            className="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-white/10 transition-colors"
           >
             Solo esenciales
           </button>

@@ -17,8 +17,11 @@ export const LocaleCard: React.FC<LocaleCardProps> = ({
   userDistance,
 }) => {
   const storeUrl = `/marketplace/${locale.id}`;
+  const areaLabel = locale.commune || locale.region;
   const fullAddress = locale.address
-    ? `${locale.address}, ${locale.commune || locale.region}`
+    ? areaLabel && locale.address.toLowerCase().includes(areaLabel.toLowerCase())
+      ? locale.address
+      : `${locale.address}, ${areaLabel}`
     : `${locale.commune || ''}, ${locale.region}`;
 
   const displayDistance = userDistance || locale.distance;
@@ -35,16 +38,15 @@ export const LocaleCard: React.FC<LocaleCardProps> = ({
         href={storeUrl}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label={`Ver catálogo de ${locale.name}`}
         className="relative block aspect-[16/10] overflow-hidden mp-input"
       >
         <img
           src={locale.image}
-          alt={locale.name}
+          alt={`Ver catálogo de ${locale.name}`}
           className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
         />
         {(locale.isCertified || locale.isFeatured) && (
-          <span className="absolute top-3 left-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500 text-zinc-950 text-[10px] font-black uppercase tracking-wider shadow-md">
+          <span aria-hidden="true" className="absolute top-3 left-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500 text-zinc-950 text-[10px] font-black uppercase tracking-wider shadow-md">
             <ShieldCheck className="size-3" />
             <span>Verificado</span>
           </span>
@@ -121,8 +123,8 @@ export const LocaleCard: React.FC<LocaleCardProps> = ({
             href={storeUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-all shadow-sm hover:shadow active:scale-95"
-            aria-label={`Abrir catálogo de ${locale.name} en una nueva pestaña`}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold transition-all shadow-sm hover:shadow active:scale-95"
+            aria-label={`Ver catálogo de ${locale.name} en nueva pestaña`}
           >
             <span>Ver catálogo</span>
             <ExternalLink className="size-3" />

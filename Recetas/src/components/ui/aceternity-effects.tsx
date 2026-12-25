@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   motion,
   useMotionTemplate,
@@ -38,6 +38,11 @@ export const CaptiveScrollSection: React.FC<CaptiveScrollSectionProps> = ({
 }) => {
   const trackRef = useRef<HTMLElement>(null);
   const shouldReduceMotion = useReducedMotion();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const { scrollYProgress } = useScroll({
     target: trackRef,
@@ -85,9 +90,9 @@ export const CaptiveScrollSection: React.FC<CaptiveScrollSectionProps> = ({
     return p >= 0.22 && p <= 0.66 ? "auto" : "none";
   });
 
-  if (shouldReduceMotion) {
+  if (mounted && shouldReduceMotion) {
     return (
-      <section className={cn("relative py-24 px-4 bg-[#111317] text-white", className)}>
+      <section className={cn("relative py-24 px-4 bg-transparent text-zinc-900 dark:text-white", className)}>
         {children}
       </section>
     );
@@ -97,7 +102,7 @@ export const CaptiveScrollSection: React.FC<CaptiveScrollSectionProps> = ({
     <section
       ref={trackRef}
       className={cn(
-        "relative w-full min-h-screen lg:h-[170vh] text-white",
+        "relative w-full min-h-screen lg:h-[170vh] text-zinc-900 dark:text-white",
         overlapPrev && "lg:-mt-[38vh]",
         className
       )}
@@ -172,8 +177,8 @@ export const SpotlightCard: React.FC<SpotlightCardProps> = ({
       onPointerEnter={() => setIsHovered(true)}
       onPointerLeave={() => setIsHovered(false)}
       className={cn(
-        "group relative rounded-[2.25rem] bg-[#14171f]/85 backdrop-blur-2xl border border-white/[0.08]",
-        "shadow-[0_24px_60px_-15px_rgba(0,0,0,0.7),inset_0_1px_0_0_rgba(255,255,255,0.12)]",
+        "group relative rounded-[2.25rem] bg-white/95 dark:bg-[#14171f]/85 backdrop-blur-2xl border border-[#e5d6c5] dark:border-white/[0.08]",
+        "shadow-[0_20px_50px_-15px_rgba(124,88,56,0.14)] dark:shadow-[0_24px_60px_-15px_rgba(0,0,0,0.7),inset_0_1px_0_0_rgba(255,255,255,0.12)]",
         "transition-[transform,border-color,box-shadow] duration-250 ease-[cubic-bezier(0.23,1,0.32,1)]",
         "[@media(hover:hover)_and_(pointer:fine)]:hover:-translate-y-1.5",
         as === "a" && "active:scale-[0.985] cursor-pointer block",
@@ -206,7 +211,7 @@ export const SpotlightCard: React.FC<SpotlightCardProps> = ({
 
       {/* Top Specular Edge Catch-Light */}
       <div
-        className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-white/25 to-transparent"
+        className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-[#c89a74]/30 dark:via-white/25 to-transparent"
         aria-hidden="true"
       />
 
@@ -229,7 +234,7 @@ interface TextRevealProps {
 export const TextReveal: React.FC<TextRevealProps> = ({
   text,
   highlightText,
-  highlightClassName = "bg-gradient-to-r from-[#f3cfa8] via-[#d8a77b] to-[#c89a74] bg-clip-text text-transparent",
+  highlightClassName = "bg-gradient-to-r from-[#8c5a32] via-[#a66e40] to-[#7c5838] dark:from-[#f3cfa8] dark:via-[#d8a77b] dark:to-[#c89a74] bg-clip-text text-transparent",
   className,
   as: Tag = "h2",
 }) => {
@@ -240,7 +245,7 @@ export const TextReveal: React.FC<TextRevealProps> = ({
   return (
     <Tag
       className={cn(
-        "tracking-[-0.03em] leading-[1.08] font-black text-white",
+        "tracking-[-0.03em] leading-[1.08] font-black text-zinc-900 dark:text-white",
         className
       )}
     >
@@ -348,11 +353,11 @@ export const BentoGridItem: React.FC<{
         <div className="transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] [@media(hover:hover)_and_(pointer:fine)]:group-hover/bento:translate-x-1.5">
           <div className="flex items-center gap-2.5 mb-1.5">
             {icon}
-            <h3 className="font-bold text-white text-sm sm:text-base tracking-[-0.015em] leading-snug group-hover/bento:text-[#eabe9b] transition-colors duration-200">
+            <h3 className="font-bold text-zinc-900 dark:text-white text-sm sm:text-base tracking-[-0.015em] leading-snug group-hover/bento:text-[#7c5838] dark:group-hover/bento:text-[#eabe9b] transition-colors duration-200">
               {title}
             </h3>
           </div>
-          <p className="font-normal text-zinc-300/85 text-xs sm:text-[13px] leading-relaxed">
+          <p className="font-normal text-zinc-600 dark:text-zinc-300/85 text-xs sm:text-[13px] leading-relaxed">
             {description}
           </p>
         </div>

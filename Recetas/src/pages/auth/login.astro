@@ -1,0 +1,58 @@
+---
+import "@/styles/global.css";
+import Navbar from '@/shared/layout/Navbar';
+import NavbarFallback from '@/shared/layout/NavbarFallback.astro';
+import Footer from '@/shared/layout/Footer';
+import LoginForm from '@/features/auth/components/Login';
+import BaseHead from '@/shared/layout/BaseHead.astro';
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <BaseHead title="Iniciar Sesión - ChileBite" description="Inicia sesión en tu cuenta de ChileBite para acceder a tus recetas, calculadora e historial." robots="noindex, nofollow" />
+  </head>
+  <body
+    class="transition-colors duration-300 min-h-screen flex flex-col"
+  >
+    <Navbar client:only="react">
+      <div slot="fallback">
+        <NavbarFallback />
+      </div>
+    </Navbar>
+
+    <main
+      class="flex-grow pt-20 flex items-center justify-center px-4 pb-12 relative overflow-hidden bg-[url('https://images.unsplash.com/photo-1555939594-58d7cb561ad1?q=80&w=1920&auto=format&fit=crop')] bg-cover bg-center bg-fixed"
+    >
+      <div
+        class="absolute inset-0 bg-bg-page/80 backdrop-blur-sm z-0"
+      >
+      </div>
+
+      <div
+        class="absolute -top-40 -left-40 w-96 h-96 bg-[#b08968] rounded-full blur-[100px] opacity-20 hidden dark:block z-0"
+      >
+      </div>
+      <div
+        class="absolute top-40 -right-40 w-96 h-96 bg-[#b08968] rounded-full blur-[100px] opacity-20 hidden dark:block z-0"
+      >
+      </div>
+
+      <div class="relative z-10 w-full flex justify-center">
+        <LoginForm client:only="react" initialMode="login">
+          <div slot="fallback" class="w-full max-w-md rounded-3xl bg-surface-card border border-border-subtle p-8 shadow-2xl space-y-5 animate-pulse" aria-hidden="true">
+            <div class="h-8 w-44 rounded-xl bg-surface-muted/90 mx-auto"></div>
+            <div class="h-4 w-64 rounded-lg bg-surface-muted/80 mx-auto"></div>
+            <div class="space-y-3 pt-2">
+              <div class="h-12 w-full rounded-xl bg-surface-muted/85"></div>
+              <div class="h-12 w-full rounded-xl bg-surface-muted/85"></div>
+              <div class="h-12 w-full rounded-xl bg-surface-muted/90"></div>
+            </div>
+          </div>
+        </LoginForm>
+      </div>
+    </main>
+
+    <Footer />
+  </body>
+</html>

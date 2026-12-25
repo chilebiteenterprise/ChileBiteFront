@@ -13,20 +13,22 @@ export const prerender = false;
 const { id } = Astro.params;
 
 let receta: any = null;
+let fetchError: any = null;
 try {
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('core_receta')
     .select(`
       id,
       nombre,
-      descripcion,
+      descripcion_corta,
+      descripcion_larga,
       imagen_url,
       tiempo_preparacion,
-      porciones,
+      numero_porcion,
       dificultad,
-      calorias,
-      instrucciones,
-      created_at,
+      total_calorias,
+      preparacion,
+      fecha_creacion,
       ingredientes_detalle:core_recetaingrediente (
         cantidad,
         unidad,
@@ -35,15 +37,21 @@ try {
     `)
     .eq('id', id)
     .single();
+  fetchError = error;
   if (data) {
     receta = data;
   }
 } catch (err) {
+  fetchError = err;
   console.error("Error obteniendo receta en SSR:", err);
 }
 
-const nombre = receta?.nombre || "Detalle de Receta";
-const descripcion = receta?.descripcion || `Aprende a preparar ${nombre} paso a paso con la receta auténtica en ChileBite.`;
+if (!receta && (!fetchError || fetchError.code === 'PGRST116' || fetchError.code === '22P02')) {
+  Astro.response.status = 404;
+}
+
+const nombre = receta?.nombre || "Receta no encontrada";
+const descripcion = receta?.descripcion_corta || receta?.descripcion_larga || `Aprende a preparar ${nombre} paso a paso con la receta auténtica en ChileBite.`;
 const imagen = receta?.imagen_url || "https://chilebite.cl/images/Titulo.webp";
 
 // Generar Schema.org JSON-LD para Recipe
@@ -51,7 +59,7 @@ const ingredientesList: string[] = (receta?.ingredientes_detalle || [])
   .map((ing: any) => `${ing.cantidad || ''} ${ing.unidad || ''} ${ing.ingrediente?.nombre || ''}`.trim())
   .filter(Boolean);
 
-const rawInstrucciones = receta?.instrucciones;
+const rawInstrucciones = receta?.preparacion;
 const instruccionesArray: string[] = Array.isArray(rawInstrucciones)
   ? rawInstrucciones.map((p: any) => typeof p === 'string' ? p : p?.texto || p?.descripcion || '')
   : typeof rawInstrucciones === 'string'
@@ -70,16 +78,16 @@ const jsonLdRecipe = receta ? {
   "name": nombre,
   "description": descripcion,
   "image": [imagen],
-  "datePublished": receta.created_at || "2026-01-01",
+  "datePublished": receta.fecha_creacion || "2026-01-01",
   "totalTime": receta.tiempo_preparacion ? `PT${receta.tiempo_preparacion}M` : undefined,
-  "recipeYield": receta.porciones ? `${receta.porciones} porciones` : undefined,
+  "recipeYield": receta.numero_porcion ? `${receta.numero_porcion} porciones` : undefined,
   "recipeCategory": "Comida Chilena",
   "recipeCuisine": "Chilena",
   "recipeIngredient": ingredientesList.length > 0 ? ingredientesList : undefined,
   "recipeInstructions": schemaInstructions.length > 0 ? schemaInstructions : undefined,
-  "nutrition": receta.calorias ? {
+  "nutrition": receta.total_calorias ? {
     "@type": "NutritionInformation",
-    "calories": `${receta.calorias} calorías`
+    "calories": `${receta.total_calorias} calorías`
   } : undefined,
   "publisher": {
     "@type": "Organization",
@@ -93,10 +101,11 @@ const jsonLdRecipe = receta ? {
 } : null;
 ---
 
+<!doctype html>
 <html lang="es">
   <head>
     <BaseHead 
-      title={`${nombre} – Receta en ChileBite`} 
+      title={receta ? `${nombre} – Receta en ChileBite` : "Receta no encontrada | ChileBite"} 
       description={descripcion}
       image={imagen}
     />
@@ -113,6 +122,22 @@ const jsonLdRecipe = receta ? {
     
     <!-- Wrapper normal debajo del navbar -->
     <main class="mt-20 flex-1 relative z-10 w-full min-h-[85vh]">
+      {!receta ? (
+        <section class="max-w-2xl mx-auto px-4 py-24 text-center space-y-6">
+          <p class="text-xs font-black uppercase tracking-widest text-[#7c5838] dark:text-[#dfb895]">Error 404</p>
+          <h1 class="text-4xl font-black text-text-main">Receta no encontrada</h1>
+          <p class="text-text-muted text-base">
+            La receta solicitada no existe o ya no está disponible en ChileBite.
+          </p>
+          <a
+            href="/recipes"
+            class="inline-flex items-center justify-center px-6 py-3 rounded-2xl bg-[#7c5838] text-white font-bold hover:opacity-90 transition-opacity"
+          >
+            Volver al recetario
+          </a>
+        </section>
+      ) : (
+        <>
         <RecetaDetalle idReceta={id} client:only="react">
           <div slot="fallback" class="min-h-screen flex flex-col pt-12 pb-12">
             <div class="max-w-[1400px] mx-auto w-full px-4 lg:px-8">
@@ -137,35 +162,8 @@ const jsonLdRecipe = receta ? {
             </div>
           </div>
         </RecetaDetalle>
-
-        {receta && (
-          <article class="sr-only" aria-label={`Información detallada para motores de búsqueda de ${nombre}`}>
-            <h1>{nombre}</h1>
-            <p>{descripcion}</p>
-            {receta.tiempo_preparacion && <p>Tiempo de preparación: {receta.tiempo_preparacion} minutos</p>}
-            {receta.porciones && <p>Porciones: {receta.porciones}</p>}
-            {ingredientesList.length > 0 && (
-              <section>
-                <h2>Ingredientes</h2>
-                <ul>
-                  {ingredientesList.map((ing) => (
-                    <li>{ing}</li>
-                  ))}
-                </ul>
-              </section>
-            )}
-            {instruccionesArray.length > 0 && (
-              <section>
-                <h2>Instrucciones</h2>
-                <ol>
-                  {instruccionesArray.map((inst) => (
-                    <li>{inst}</li>
-                  ))}
-                </ol>
-              </section>
-            )}
-          </article>
-        )}
+        </>
+      )}
     </main>
     <Footer client:only="react" />
   </body>

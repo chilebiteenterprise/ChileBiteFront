@@ -6,6 +6,7 @@ import NavbarFallback from "@/shared/layout/NavbarFallback.astro";
 import BaseHead from "@/shared/layout/BaseHead.astro";
 ---
 
+<!doctype html>
 <html lang="es" class="scroll-smooth">
   <head>
     <BaseHead 
@@ -14,10 +15,14 @@ import BaseHead from "@/shared/layout/BaseHead.astro";
     />
     <style>
       .toc-link.active {
-        color: #b08968;
-        border-left-color: #b08968;
+        color: #7c5838;
+        border-left-color: #7c5838;
         font-weight: 700;
-        background-color: rgba(176, 137, 104, 0.05);
+        background-color: rgba(176, 137, 104, 0.08);
+      }
+      html.dark .toc-link.active {
+        color: #dfb895;
+        border-left-color: #dfb895;
       }
     </style>
   </head>
@@ -34,7 +39,7 @@ import BaseHead from "@/shared/layout/BaseHead.astro";
         
         <!-- Encabezado Hero Premium -->
         <div class="text-center max-w-3xl mx-auto mb-16">
-          <div class="inline-block mb-3 px-4 py-1.5 rounded-full bg-[#b08968]/10 dark:bg-[#b08968]/20 border border-[#b08968]/30 text-[#b08968] dark:text-orange-200 text-xs font-bold tracking-widest uppercase">
+          <div class="inline-block mb-3 px-4 py-1.5 rounded-full bg-[#b08968]/10 dark:bg-[#b08968]/20 border border-[#b08968]/30 text-[#7c5838] dark:text-orange-200 text-xs font-bold tracking-widest uppercase">
             Privacidad & Transparencia
           </div>
           <h1 class="text-4xl sm:text-5xl lg:text-6xl font-black text-slate-900 dark:text-white tracking-tight mb-6">
@@ -51,26 +56,26 @@ import BaseHead from "@/shared/layout/BaseHead.astro";
           <!-- Columna Izquierda: Tabla de Contenidos (Sticky en Desktop) -->
           <aside class="lg:col-span-3 sticky top-28 hidden lg:block">
             <div class="bg-white/40 dark:bg-zinc-950/40 backdrop-blur-md border border-gray-200/80 dark:border-zinc-800 rounded-3xl p-6 shadow-sm">
-              <h3 class="text-sm font-bold uppercase tracking-wider text-[#b08968] mb-4 pl-3">
+              <h3 class="text-sm font-bold uppercase tracking-wider text-[#7c5838] dark:text-[#dfb895] mb-4 pl-3">
                 Contenido del Documento
               </h3>
               <nav class="space-y-1">
-                <a href="#recopilacion" class="toc-link block py-3 px-4 text-sm font-medium text-gray-500 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white border-l-2 border-transparent transition-all rounded-r-xl">
+                <a href="#recopilacion" class="toc-link block py-3 px-4 text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-slate-900 dark:hover:text-white border-l-2 border-transparent transition-all rounded-r-xl">
                   1. Recopilación de Información
                 </a>
-                <a href="#cookies" class="toc-link block py-3 px-4 text-sm font-medium text-gray-500 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white border-l-2 border-transparent transition-all rounded-r-xl">
+                <a href="#cookies" class="toc-link block py-3 px-4 text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-slate-900 dark:hover:text-white border-l-2 border-transparent transition-all rounded-r-xl">
                   2. Uso de Cookies (Google AdSense)
                 </a>
-                <a href="#geolocalizacion" class="toc-link block py-3 px-4 text-sm font-medium text-gray-500 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white border-l-2 border-transparent transition-all rounded-r-xl">
+                <a href="#geolocalizacion" class="toc-link block py-3 px-4 text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-slate-900 dark:hover:text-white border-l-2 border-transparent transition-all rounded-r-xl">
                   3. Geolocalización y Mapas (Ley 19.628)
                 </a>
-                <a href="#seguridad" class="toc-link block py-3 px-4 text-sm font-medium text-gray-500 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white border-l-2 border-transparent transition-all rounded-r-xl">
+                <a href="#seguridad" class="toc-link block py-3 px-4 text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-slate-900 dark:hover:text-white border-l-2 border-transparent transition-all rounded-r-xl">
                   4. Seguridad de Datos
                 </a>
-                <a href="#derechos" class="toc-link block py-3 px-4 text-sm font-medium text-gray-500 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white border-l-2 border-transparent transition-all rounded-r-xl">
+                <a href="#derechos" class="toc-link block py-3 px-4 text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-slate-900 dark:hover:text-white border-l-2 border-transparent transition-all rounded-r-xl">
                   5. Derechos de Usuarios
                 </a>
-                <a href="#contacto" class="toc-link block py-3 px-4 text-sm font-medium text-gray-500 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white border-l-2 border-transparent transition-all rounded-r-xl">
+                <a href="#contacto" class="toc-link block py-3 px-4 text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-slate-900 dark:hover:text-white border-l-2 border-transparent transition-all rounded-r-xl">
                   6. Contacto & Soporte
                 </a>
               </nav>
@@ -127,17 +132,17 @@ import BaseHead from "@/shared/layout/BaseHead.astro";
                     <h4 class="font-extrabold text-slate-800 dark:text-orange-200">
                       Información Requerida sobre Google AdSense:
                     </h4>
-                    <p class="text-base text-gray-500 dark:text-gray-400">
+                    <p class="text-base text-gray-700 dark:text-gray-300">
                       Google, como proveedor asociado de ChileBite, utiliza cookies para publicar anuncios en este sitio web basados en las visitas anteriores de los usuarios a nuestro sitio o a otros portales de internet.
                     </p>
-                    <p class="text-base text-gray-500 dark:text-gray-400">
+                    <p class="text-base text-gray-700 dark:text-gray-300">
                       El uso de la cookie de publicidad permite a Google y a sus socios presentar anuncios más relevantes a los usuarios según la información recopilada en sus navegaciones.
                     </p>
-                    <p class="text-base text-gray-500 dark:text-gray-400 font-semibold border-t border-gray-200 dark:border-zinc-800 pt-3">
+                    <p class="text-base text-gray-700 dark:text-gray-300 font-semibold border-t border-gray-200 dark:border-zinc-800 pt-3">
                       ¿Cómo desactivar la publicidad personalizada?
                     </p>
-                    <p class="text-sm text-gray-500 dark:text-gray-400">
-                      Puedes desactivar el uso de cookies publicitarias y la publicidad basada en intereses configurando los ajustes de tu cuenta de Google. Alternativamente, puedes guiarte y desactivar el uso de cookies de terceros en el portal independiente <a href="https://www.aboutads.info" target="_blank" rel="noopener noreferrer" class="text-[#b08968] underline hover:text-[#9a7657]">www.aboutads.info</a>.
+                    <p class="text-sm text-gray-700 dark:text-gray-300">
+                      Puedes desactivar el uso de cookies publicitarias y la publicidad basada en intereses configurando los ajustes de tu cuenta de Google. Alternativamente, puedes guiarte y desactivar el uso de cookies de terceros en el portal independiente <a href="https://www.aboutads.info" target="_blank" rel="noopener noreferrer" class="text-[#7c5838] dark:text-[#dfb895] underline hover:opacity-80">www.aboutads.info</a>.
                     </p>
                   </div>
                 </div>
@@ -218,8 +223,8 @@ import BaseHead from "@/shared/layout/BaseHead.astro";
                   </p>
                   <div class="inline-flex items-center gap-4 bg-white/50 dark:bg-zinc-950/30 border border-gray-200 dark:border-zinc-800 px-6 py-4 rounded-2xl shadow-sm">
                     <div>
-                      <p class="text-xs text-gray-400 font-bold uppercase tracking-wider">Email de Contacto</p>
-                      <a href="mailto:contacto@chilebite.cl" class="text-lg font-black text-slate-800 dark:text-white hover:text-[#b08968] transition-colors">
+                      <p class="text-xs text-gray-600 dark:text-gray-300 font-bold uppercase tracking-wider">Email de Contacto</p>
+                      <a href="mailto:contacto@chilebite.cl" class="text-lg font-black text-slate-800 dark:text-white hover:text-[#7c5838] dark:hover:text-[#dfb895] transition-colors">
                         contacto@chilebite.cl
                       </a>
                     </div>

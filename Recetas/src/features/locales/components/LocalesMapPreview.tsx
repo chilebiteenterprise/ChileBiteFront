@@ -433,6 +433,14 @@ export const LocalesMapPreview: React.FC<LocalesMapPreviewProps> = ({
                   <div
                     role="button"
                     tabIndex={0}
+                    aria-label={`Ver local ${locale.name}`}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setSelectedLocaleId?.(locale.id);
+                      }
+                    }}
                     onClick={(e) => {
                       e.stopPropagation();
                       setSelectedLocaleId?.(locale.id);

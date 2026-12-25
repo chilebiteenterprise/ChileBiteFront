@@ -14,6 +14,7 @@ const sortedPosts = posts.sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDa
 const mapPosts = [...posts].sort((a, b) => a.data.pubDate.valueOf() - b.data.pubDate.valueOf());
 ---
 
+<!doctype html>
 <html lang="es">
   <head>
     <BaseHead 
@@ -33,20 +34,20 @@ const mapPosts = [...posts].sort((a, b) => a.data.pubDate.valueOf() - b.data.pub
       {/* Header Section */}
       <section class="max-w-7xl mx-auto px-4 mb-16">
         <div class="text-center mb-12">
-          <div class="inline-block mb-4 px-4 py-1.5 rounded-full bg-[#b08968]/20 border border-[#b08968]/30 text-[#b08968] text-sm font-bold tracking-widest uppercase">
+          <div class="inline-block mb-4 px-4 py-1.5 rounded-full bg-[#b08968]/15 border border-[#b08968]/30 text-[#7c5838] dark:text-[#dfb895] text-sm font-bold tracking-widest uppercase">
             Aventura Gastronómica
           </div>
           <h1 class="text-5xl md:text-7xl font-extrabold text-gray-900 dark:text-white tracking-tight mb-6">
-            La Ruta del <span class="text-[#b08968]">Sabor</span>
+            La Ruta del <span class="text-[#7c5838] dark:text-[#dfb895]">Sabor</span>
           </h1>
-          <p class="text-lg text-gray-400 max-w-2xl mx-auto font-medium">
+          <p class="text-lg text-gray-600 dark:text-gray-300 max-w-2xl mx-auto font-medium">
             Acompaña a nuestro creador de videos en su travesía por Chile, descubriendo los mejores locales, recetas y paisajes de nuestra tierra.
           </p>
         </div>
 
         {/* Map Container */}
         <div class="scroll-reveal visible">
-          <ChileMap client:only="react" posts={mapPosts}>
+          <ChileMap client:only="react" posts={mapPosts as any}>
             <div slot="fallback" class="h-[500px] w-full rounded-3xl bg-surface-muted/70 border border-border-subtle animate-pulse" aria-hidden="true"></div>
           </ChileMap>
         </div>
@@ -72,20 +73,20 @@ const mapPosts = [...posts].sort((a, b) => a.data.pubDate.valueOf() - b.data.pub
                 />
                 <div class="absolute inset-0 bg-gradient-to-t from-gray-950/80 to-transparent"></div>
                 <div class="absolute bottom-4 left-6">
-                  <span class="px-3 py-1 bg-[#b08968] text-white text-[10px] font-black rounded-full uppercase tracking-tighter">
+                  <span class="px-3 py-1 bg-[#7c5838] text-white text-[10px] font-black rounded-full uppercase tracking-tighter">
                     {post.data.location.label}
                   </span>
                 </div>
               </a>
               
               <div class="p-8 flex flex-col flex-grow">
-                <time class="text-xs text-[#b08968] font-bold uppercase mb-3 tracking-widest">
+                <time class="text-xs text-[#7c5838] dark:text-[#dfb895] font-bold uppercase mb-3 tracking-widest">
                   {new Intl.DateTimeFormat('es-CL', { dateStyle: 'long' }).format(post.data.pubDate)}
                 </time>
                 <h3 class="text-2xl font-bold text-gray-900 dark:text-white mb-4 group-hover:text-[#b08968] transition-colors leading-tight">
                   {post.data.title}
                 </h3>
-                <p class="text-gray-400 text-sm leading-relaxed mb-6 flex-grow line-clamp-3">
+                <p class="text-gray-700 dark:text-gray-300 text-sm leading-relaxed mb-6 flex-grow line-clamp-3">
                   {post.data.description}
                 </p>
                 <a 

@@ -50,7 +50,7 @@ export const ValuePropsSection: React.FC = () => {
               delay: shouldReduceMotion ? 0 : 0.14,
               ease: EASE_OUT_STRONG,
             }}
-            className="text-lg md:text-2xl text-zinc-400 max-w-2xl mx-auto font-medium leading-relaxed tracking-[-0.01em]"
+            className="text-lg md:text-2xl text-zinc-600 dark:text-zinc-400 max-w-2xl mx-auto font-medium leading-relaxed tracking-[-0.01em]"
           >
             Todo lo que necesitas para tu próxima aventura culinaria, en un solo
             lugar.
@@ -74,21 +74,21 @@ export const ValuePropsSection: React.FC = () => {
 
             <div className="flex flex-col h-full justify-between">
               <div>
-                <div className="relative w-16 h-16 rounded-2xl bg-gradient-to-b from-[#c89a74]/25 to-[#c89a74]/10 border border-[#eabe9b]/30 shadow-[0_10px_30px_-5px_rgba(200,154,116,0.35),inset_0_1px_0_0_rgba(255,255,255,0.25)] flex items-center justify-center mb-9 transition-transform duration-250 ease-[cubic-bezier(0.23,1,0.32,1)] [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-105">
-                  <UtensilsCrossed className="w-7 h-7 text-[#eabe9b]" />
+                <div className="relative w-16 h-16 rounded-2xl bg-gradient-to-b from-[#c89a74]/25 to-[#c89a74]/10 border border-[#c89a74]/40 dark:border-[#eabe9b]/30 shadow-[0_10px_30px_-5px_rgba(200,154,116,0.25)] dark:shadow-[0_10px_30px_-5px_rgba(200,154,116,0.35),inset_0_1px_0_0_rgba(255,255,255,0.25)] flex items-center justify-center mb-9 transition-transform duration-250 ease-[cubic-bezier(0.23,1,0.32,1)] [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-105">
+                  <UtensilsCrossed className="w-7 h-7 text-[#8c5a32] dark:text-[#eabe9b]" />
                 </div>
 
                 <div className="flex items-center justify-between gap-4 mb-5">
-                  <h3 className="text-2xl md:text-3xl font-bold text-white tracking-[-0.02em] transition-colors duration-200 group-hover:text-[#eabe9b]">
+                  <h3 className="text-2xl md:text-3xl font-bold text-zinc-900 dark:text-white tracking-[-0.02em] transition-colors duration-200 group-hover:text-[#7c5838] dark:group-hover:text-[#eabe9b]">
                     Aprende a Cocinar
                   </h3>
-                  <div className="w-11 h-11 rounded-full bg-white/[0.04] border border-white/10 flex items-center justify-center shrink-0 transition-[transform,background-color,border-color] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:bg-[#c89a74]/20 group-hover:border-[#c89a74]/40 [@media(hover:hover)_and_(pointer:fine)]:group-hover:translate-x-1">
-                    <ArrowRight className="w-5 h-5 text-[#eabe9b]" />
+                  <div className="w-11 h-11 rounded-full bg-zinc-900/[0.04] dark:bg-white/[0.04] border border-zinc-900/10 dark:border-white/10 flex items-center justify-center shrink-0 transition-[transform,background-color,border-color] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:bg-[#c89a74]/20 group-hover:border-[#c89a74]/40 [@media(hover:hover)_and_(pointer:fine)]:group-hover:translate-x-1">
+                    <ArrowRight className="w-5 h-5 text-[#8c5a32] dark:text-[#eabe9b]" />
                   </div>
                 </div>
               </div>
 
-              <p className="text-zinc-300/90 leading-relaxed text-base md:text-lg font-normal">
+              <p className="text-zinc-600 dark:text-zinc-300/90 leading-relaxed text-base md:text-lg font-normal">
                 Explora un catálogo extenso de recetas detalladas paso a paso.
                 Desde platos tradicionales chilenos hasta innovación
                 gastronómica, apoyado con nuestros videotutoriales exclusivos.
@@ -111,21 +111,21 @@ export const ValuePropsSection: React.FC = () => {
 
             <div className="flex flex-col h-full justify-between">
               <div>
-                <div className="relative w-16 h-16 rounded-2xl bg-gradient-to-b from-emerald-500/25 to-emerald-500/10 border border-emerald-400/30 shadow-[0_10px_30px_-5px_rgba(16,185,129,0.35),inset_0_1px_0_0_rgba(255,255,255,0.25)] flex items-center justify-center mb-9 transition-transform duration-250 ease-[cubic-bezier(0.23,1,0.32,1)] [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-105">
-                  <Store className="w-7 h-7 text-emerald-300" />
+                <div className="relative w-16 h-16 rounded-2xl bg-gradient-to-b from-emerald-500/20 to-emerald-500/10 border border-emerald-500/35 dark:border-emerald-400/30 shadow-[0_10px_30px_-5px_rgba(16,185,129,0.25)] dark:shadow-[0_10px_30px_-5px_rgba(16,185,129,0.35),inset_0_1px_0_0_rgba(255,255,255,0.25)] flex items-center justify-center mb-9 transition-transform duration-250 ease-[cubic-bezier(0.23,1,0.32,1)] [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-105">
+                  <Store className="w-7 h-7 text-emerald-700 dark:text-emerald-300" />
                 </div>
 
                 <div className="flex items-center justify-between gap-4 mb-5">
-                  <h3 className="text-2xl md:text-3xl font-bold text-white tracking-[-0.02em] transition-colors duration-200 group-hover:text-emerald-300">
+                  <h3 className="text-2xl md:text-3xl font-bold text-zinc-900 dark:text-white tracking-[-0.02em] transition-colors duration-200 group-hover:text-emerald-700 dark:group-hover:text-emerald-300">
                     Marketplace Barrial
                   </h3>
-                  <div className="w-11 h-11 rounded-full bg-white/[0.04] border border-white/10 flex items-center justify-center shrink-0 transition-[transform,background-color,border-color] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:bg-emerald-500/20 group-hover:border-emerald-400/40 [@media(hover:hover)_and_(pointer:fine)]:group-hover:translate-x-1">
-                    <ArrowRight className="w-5 h-5 text-emerald-300" />
+                  <div className="w-11 h-11 rounded-full bg-zinc-900/[0.04] dark:bg-white/[0.04] border border-zinc-900/10 dark:border-white/10 flex items-center justify-center shrink-0 transition-[transform,background-color,border-color] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:bg-emerald-500/20 group-hover:border-emerald-400/40 [@media(hover:hover)_and_(pointer:fine)]:group-hover:translate-x-1">
+                    <ArrowRight className="w-5 h-5 text-emerald-700 dark:text-emerald-300" />
                   </div>
                 </div>
               </div>
 
-              <p className="text-zinc-300/90 leading-relaxed text-base md:text-lg font-normal">
+              <p className="text-zinc-600 dark:text-zinc-300/90 leading-relaxed text-base md:text-lg font-normal">
                 Ubica puestos de feria, verdulerías y caseros con productos
                 frescos del día. Conoce ofertas semanales y pide directo a su
                 WhatsApp.

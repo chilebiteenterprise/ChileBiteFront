@@ -44,7 +44,7 @@ export default function AdSenseBanner({
   if (import.meta.env.DEV) {
     return (
       <div
-        className={`flex items-center justify-center rounded-2xl border-2 border-dashed border-[#b08968]/30 bg-[#b08968]/5 text-[#b08968]/50 text-xs font-semibold py-4 ${className}`}
+        className={`flex items-center justify-center rounded-2xl border-2 border-dashed border-[#7c5838]/40 bg-[#b08968]/10 text-[#7c5838] dark:text-[#e0ba98] text-xs font-semibold py-4 ${className}`}
       >
         [Anuncio AdSense — solo visible en producción]
       </div>
