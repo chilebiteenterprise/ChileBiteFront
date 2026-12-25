@@ -1,6 +1,8 @@
 import React, { useState } from "react";
 import FireContainer from "./FireContainer";
-import { Button, Select, ListBox, Label, Tooltip } from "@heroui/react";
+import { Button, Tooltip } from "@heroui/react";
+import FilterMultiSelect from "./FilterMultiSelect";
+import { getCategoryIcon } from "./categoryIcons";
 import { supabase } from "../../../lib/supabaseClient";
 // Iconos premium, sólidos y limpios para el Mini-Sidebar
 const GlobeIcon = () => (
@@ -34,73 +36,132 @@ const FilterIcon = () => (
 );
 
 const RecipeFilters = ({
-  selectedCategories,
-  setSelectedCategories,
+  selectedTipos = [],
+  setSelectedTipos,
+  selectedEstilos = [],
+  setSelectedEstilos,
   selectedPortions, 
   setSelectedPortions, 
-  selectedCountry,
-  setSelectedCountry,
+  selectedCountries = [],
+  setSelectedCountries,
+  recipes = [],
   selectedDifficulty,
   setSelectedDifficulty,
   resetFilters,
+  isOpen: controlledOpen,
+  setIsOpen: controlledSetIsOpen,
+  activeFilterCount: externalActiveCount,
 }) => {
-  const [isOpen, setIsOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const isOpen = controlledOpen !== undefined ? controlledOpen : internalOpen;
+  const setIsOpen = controlledSetIsOpen || setInternalOpen;
   const [paises, setPaises] = useState([]);
   const [tiposPlato, setTiposPlato] = useState([]);
   const [dietas, setDietas] = useState([]);
 
   React.useEffect(() => {
     const fetchTaxonomies = async () => {
-      const { data: paisesData } = await supabase.from('core_pais').select('nombre');
-      const { data: tiposData } = await supabase.from('core_tipoplato').select('nombre');
-      const { data: dietasData } = await supabase.from('core_estilovida').select('nombre');
+      const { data: paisesData } = await supabase.from('core_pais').select('nombre').order('nombre');
+      const { data: tiposData } = await supabase.from('core_tipoplato').select('nombre').order('nombre');
+      const { data: dietasData } = await supabase.from('core_estilovida').select('nombre').order('nombre');
 
-      if (paisesData) setPaises(paisesData.map(d => d.nombre));
-      if (tiposData) setTiposPlato(tiposData.map(d => d.nombre));
-      if (dietasData) setDietas(dietasData.map(d => d.nombre));
+      if (paisesData) setPaises(paisesData.map(d => d.nombre).filter(Boolean));
+      if (tiposData) setTiposPlato(tiposData.map(d => d.nombre).filter(Boolean));
+      if (dietasData) setDietas(dietasData.map(d => d.nombre).filter(Boolean));
     };
     fetchTaxonomies();
   }, []);
 
-  const toggleCategory = (cat) => {
-    if (selectedCategories.includes(cat)) {
-      setSelectedCategories(selectedCategories.filter((c) => c !== cat));
-    } else {
-      setSelectedCategories([...selectedCategories, cat]);
-    }
+  const toggleIn = (list, setList) => (item) =>
+    setList(list.includes(item) ? list.filter((x) => x !== item) : [...list, item]);
+  const toggleTipo = toggleIn(selectedTipos, setSelectedTipos);
+  const toggleEstilo = toggleIn(selectedEstilos, setSelectedEstilos);
+
+  const toggleCountry = (c) => {
+    setSelectedCountries(
+      selectedCountries.includes(c)
+        ? selectedCountries.filter((x) => x !== c)
+        : [...selectedCountries, c]
+    );
   };
 
+  // Conteos "facetados": cada opción muestra cuántas recetas quedarían si la eliges,
+  // respetando los demás filtros activos (el grupo propio se excluye de la restricción).
+  const { tipoCounts, estiloCounts, countryCounts } = React.useMemo(() => {
+    const passTipo = (r) => selectedTipos.length === 0 || selectedTipos.includes(r.tipo_plato_detalle?.nombre);
+    const estilosOf = (r) => (r.estilos_vida_detalle || []).map((e) => e?.nombre);
+    const passEstilo = (r) => {
+      if (selectedEstilos.length === 0) return true;
+      const n = estilosOf(r);
+      return selectedEstilos.every((e) => n.includes(e));
+    };
+    const passCountry = (r) => selectedCountries.length === 0 || selectedCountries.includes(r.pais_nombre);
+
+    const tipo = {};
+    const estilo = {};
+    const country = {};
+    paises.forEach((p) => (country[p] = 0));
+    tiposPlato.forEach((t) => (tipo[t] = 0));
+    dietas.forEach((d) => (estilo[d] = 0));
+
+    recipes.forEach((r) => {
+      // Tipo de plato: respeta estilo + país
+      if (passEstilo(r) && passCountry(r)) {
+        const t = r.tipo_plato_detalle?.nombre;
+        if (t) tipo[t] = (tipo[t] || 0) + 1;
+      }
+      // País: respeta tipo + estilo
+      if (passTipo(r) && passEstilo(r) && r.pais_nombre) {
+        country[r.pais_nombre] = (country[r.pais_nombre] || 0) + 1;
+      }
+      // Estilo de vida (AND): respeta tipo + país y los estilos ya elegidos
+      if (passTipo(r) && passCountry(r)) {
+        const n = estilosOf(r);
+        if (selectedEstilos.every((e) => n.includes(e))) {
+          n.forEach((e) => {
+            if (e && !selectedEstilos.includes(e)) estilo[e] = (estilo[e] || 0) + 1;
+          });
+          selectedEstilos.forEach((e) => (estilo[e] = (estilo[e] || 0) + 1));
+        }
+      }
+    });
+    return { tipoCounts: tipo, estiloCounts: estilo, countryCounts: country };
+  }, [recipes, selectedTipos, selectedEstilos, selectedCountries, paises, tiposPlato, dietas]);
+
   const getActiveFilterCount = () => {
-    let count = selectedCategories.length;
-    if (selectedCountry) count++;
+    if (typeof externalActiveCount === 'number') return externalActiveCount;
+    let count = selectedTipos.length + selectedEstilos.length;
+    count += selectedCountries.length;
     if (selectedDifficulty > 0) count++;
     return count;
   };
 
+  const activeCount = getActiveFilterCount();
+
   return (
     <>
-      {/* Wrapper dinámico para el DOM (Push Layout). Mantiene el rastro del componente. */}
+      {/* Wrapper dinámico para el DOM (Push Layout solo en desktop >= md). En móvil usa z-[120] al abrir para quedar sobre Navbar z-[100] */}
       <div 
-        className={`shrink-0 transition-all duration-300 ease-in-out z-40 relative 
-          ${isOpen ? 'w-[80px] md:w-[280px] lg:w-[320px]' : 'w-[80px]'}`
+        className={`shrink-0 transition-all duration-300 ease-in-out relative 
+          ${isOpen ? 'z-[120] md:z-40 w-0 md:w-[280px] lg:w-[320px]' : 'z-40 hidden md:block md:w-[80px]'}`
         }
       >
         {/* Overlay Oscuro para móviles (< md) - Desenfoca el fondo pero no empuja */}
         {isOpen && (
           <div 
-            className="fixed inset-0 bg-black/40 dark:bg-black/80 z-30 md:hidden transition-opacity backdrop-blur-sm"
+            className="fixed inset-0 bg-black/50 dark:bg-black/80 z-[115] md:hidden transition-opacity backdrop-blur-sm"
             style={{ left: 0 }}
             onClick={() => setIsOpen(false)}
           />
         )}
 
-        {/* Sidebar Físico: 'fixed' en móvil para el overlay (drawer), 'sticky' siempre para anclarse en desktop */}
+        {/* Sidebar Físico: 'fixed' sobre el navbar en móvil (drawer lateral izquierdo), 'sticky' en desktop */}
         <aside className={`
-          ${isOpen ? 'fixed md:sticky' : 'sticky'} 
-          top-16 left-0 h-[calc(100vh-5rem)] bg-surface-card border-r border-border-subtle 
-          flex flex-col z-40 transition-all duration-300 ease-in-out
+          ${isOpen ? 'fixed top-0 h-[100dvh] z-[120] md:sticky md:top-[5.5rem] md:h-[calc(100vh-6.5rem)] md:z-40' : 'hidden md:flex md:sticky md:top-[5.5rem] md:h-[calc(100vh-6.5rem)] md:z-40'} 
+          left-0 bg-surface-elevated md:bg-surface-card border-r border-border-subtle 
+          flex-col transition-all duration-300 ease-in-out
           rounded-r-3xl
-          ${isOpen ? 'w-[85vw] max-w-[320px] shadow-2xl md:shadow-none md:w-[280px] lg:w-[320px] translate-x-0' : 'w-[80px] translate-x-0'}
+          ${isOpen ? 'flex w-[85vw] max-w-[320px] shadow-2xl md:shadow-none md:w-[280px] lg:w-[320px] translate-x-0' : 'w-[80px] translate-x-0'}
         `}>
           
           {/* Header */}
@@ -166,32 +227,16 @@ const RecipeFilters = ({
               )}
               
               {isOpen && (
-                <Select 
-                  className="w-full" 
+                <FilterMultiSelect
+                  label="País"
+                  ariaLabel="Filtrar por país"
                   placeholder="Todos los países"
-                  selectedKeys={selectedCountry ? [selectedCountry] : []}
-                  onSelectionChange={(keys) => {
-                    const val = (keys instanceof Set || (keys && typeof keys.has === 'function')) ? Array.from(keys)[0] : keys;
-                    setSelectedCountry(val || "");
-                  }}
-                  aria-label="Filtrar por país"
-                >
-                  <Label className="sr-only">País</Label>
-                  <Select.Trigger className="w-full h-11 bg-surface-input border border-border-subtle hover:border-border-strong text-text-main rounded-xl px-3 flex items-center justify-between transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-brand-primary">
-                    <Select.Value className="text-sm text-text-main font-medium truncate" />
-                    <Select.Indicator className="text-text-muted shrink-0" />
-                  </Select.Trigger>
-                  <Select.Popover className="bg-surface-elevated text-text-main border border-border-subtle shadow-xl rounded-xl p-1">
-                    <ListBox className="bg-surface-elevated text-text-main">
-                      {paises.map(p => (
-                        <ListBox.Item key={p} id={p} textValue={p} className="hover:bg-surface-muted text-text-main rounded-lg px-2.5 py-2 cursor-pointer text-sm">
-                          {p}
-                          <ListBox.ItemIndicator />
-                        </ListBox.Item>
-                      ))}
-                    </ListBox>
-                  </Select.Popover>
-                </Select>
+                  items={paises}
+                  selected={selectedCountries}
+                  onToggle={toggleCountry}
+                  onClear={() => setSelectedCountries([])}
+                  counts={countryCounts}
+                />
               )}
             </section>
 
@@ -240,25 +285,17 @@ const RecipeFilters = ({
               )}
               
               {isOpen && (
-                <div className="flex flex-wrap gap-2">
-                  {dietas.map((c) => {
-                    const isSelected = selectedCategories.includes(c);
-                    return (
-                      <Button
-                        key={c}
-                        size="sm"
-                        onPress={() => toggleCategory(c)}
-                        className={`rounded-full text-xs font-medium transition-all duration-200 ${
-                          isSelected 
-                          ? "bg-brand-primary text-white shadow-md border-transparent scale-105" 
-                          : "bg-transparent text-text-main border border-border-subtle hover:bg-surface-muted hover:scale-105"
-                        }`}
-                      >
-                        {c}
-                      </Button>
-                    );
-                  })}
-                </div>
+                <FilterMultiSelect
+                  label="Estilo de Vida"
+                  placeholder="Cualquier estilo de vida"
+                  items={dietas}
+                  selected={selectedEstilos}
+                  onToggle={toggleEstilo}
+                  onClear={() => setSelectedEstilos([])}
+                  counts={estiloCounts}
+                  getIcon={getCategoryIcon}
+                  searchThreshold={7}
+                />
               )}
             </section>
 
@@ -279,35 +316,31 @@ const RecipeFilters = ({
                   </Tooltip>
               )}
               {isOpen && (
-                <div className="flex flex-wrap gap-2">
-                  {tiposPlato.map((c) => {
-                    const isSelected = selectedCategories.includes(c);
-                    return (
-                      <Button
-                        key={c}
-                        size="sm"
-                        onPress={() => toggleCategory(c)}
-                        className={`rounded-full text-xs font-medium transition-all duration-200 ${
-                          isSelected 
-                          ? "bg-brand-primary text-white shadow-md border-transparent scale-105" 
-                          : "bg-transparent text-text-main border border-border-subtle hover:bg-surface-muted hover:scale-105"
-                        }`}
-                      >
-                        {c}
-                      </Button>
-                    );
-                  })}
-                </div>
+                <FilterMultiSelect
+                  label="Tipo de Plato"
+                  placeholder="Todos los tipos de plato"
+                  items={tiposPlato}
+                  selected={selectedTipos}
+                  onToggle={toggleTipo}
+                  onClear={() => setSelectedTipos([])}
+                  counts={tipoCounts}
+                  getIcon={getCategoryIcon}
+                  searchThreshold={7}
+                />
               )}
             </section>
 
           </div>
 
           {/* Pie / Reset */}
-          <div className={`shrink-0 rounded-br-3xl border-t border-border-subtle mt-auto transition-all overflow-hidden ${isOpen ? 'p-6' : 'p-4 flex items-center justify-center'}`}>
+          <div className={`shrink-0 rounded-br-3xl border-t border-border-subtle mt-auto transition-all overflow-hidden ${isOpen ? 'p-5' : 'p-4 flex items-center justify-center'}`}>
             {isOpen ? (
               <Button
-                className="w-full font-bold shadow-md bg-red-600 text-white hover:bg-red-700"
+                className={`w-full font-bold transition-colors ${
+                  activeCount > 0
+                    ? 'shadow-md bg-red-600 text-white hover:bg-red-700'
+                    : 'bg-surface-muted text-text-subtle border border-border-subtle hover:text-text-main'
+                }`}
                 variant="solid"
                 onPress={() => {
                   resetFilters();

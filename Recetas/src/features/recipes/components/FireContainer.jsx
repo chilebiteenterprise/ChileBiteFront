@@ -53,8 +53,8 @@ const ContenedorFire = ({ selectedDifficulty, setSelectedDifficulty }) => {
                         aria-label={`Seleccionar nivel de dificultad ${level}`}
                     >
                         <FireIconSolid 
-                            className={`w-7 h-7 transition-colors duration-300 ${!isActive ? 'text-gray-300 dark:text-gray-700' : ''}`}
-                            color={fireColor}
+                            className="w-7 h-7 transition-colors duration-300"
+                            color={fireColor || "var(--border-strong)"}
                         />
                     </button>
                 );

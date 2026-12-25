@@ -379,13 +379,27 @@ function RecetaDetalleContent({ idReceta, receta: recetaProp, modoLocal = false,
     } catch (err) { }
   };
 
-  const handleShare = () => {
+  const handleShare = async () => {
     if (!receta) return;
-    if (navigator.share) {
-      navigator.share({ title: receta.nombre, text: `Mira esta receta: ${receta.nombre}`, url: window.location.href }).catch(console.error);
-    } else {
-      navigator.clipboard.writeText(window.location.href);
+    const shareUrl = window.location.href;
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({
+          title: receta.nombre,
+          text: `Mira esta receta: ${receta.nombre}`,
+          url: shareUrl,
+        });
+        return;
+      } catch (err) {
+        if (err?.name === 'AbortError') return;
+        // Fallback silencioso a portapapeles cuando el navegador bloquea Web Share (NotAllowedError)
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(shareUrl);
       toast.success("Enlace de la receta copiado al portapapeles");
+    } catch {
+      toast.info(`Copia este enlace: ${shareUrl}`);
     }
   };
 
@@ -452,7 +466,7 @@ function RecetaDetalleContent({ idReceta, receta: recetaProp, modoLocal = false,
   );
 
   const imageUrl = receta.imagen_url?.trim() || null;
-  const tiempoTotal = receta.tiempo_preparacion ? `${receta.tiempo_preparacion} min` : 'N/A';
+  const tiempoTotal = receta.tiempo_preparacion ? `${receta.tiempo_preparacion} min` : 'Por confirmar';
 
   const tabs = [
     { id: 1, name: "Resumen y Detalles", icon: BookOpen },
@@ -766,12 +780,14 @@ function RecetaDetalleContent({ idReceta, receta: recetaProp, modoLocal = false,
               />
             )}
 
-            <CollectionPickerModal
-              isOpen={isCollectionModalOpen}
-              onOpenChange={setIsCollectionModalOpen}
-              recetaId={idReceta}
-              onSaveComplete={handleCollectionSaveComplete}
-            />
+            {isCollectionModalOpen && (
+              <CollectionPickerModal
+                isOpen={isCollectionModalOpen}
+                onOpenChange={setIsCollectionModalOpen}
+                recetaId={idReceta}
+                onSaveComplete={handleCollectionSaveComplete}
+              />
+            )}
 
             <GeolocationConsentModal
               isOpen={showGeoConsentModal}

@@ -8,18 +8,32 @@ import CollectionPickerModal from "./CollectionPickerModal.jsx";
 import { trackRecipeView } from "../services/recommendationEngine";
 import { notifyAuthRequired } from "@/shared/utils/authToast.jsx";
 
-export default function RecipeCard({ receta, index = 0, usuarioEsAdmin = false, isSelected = false, onToggleSelect }) {
+export default function RecipeCard({
+  receta,
+  index = 0,
+  usuarioEsAdmin = false,
+  isSelected = false,
+  onToggleSelect,
+  initialLiked,
+  initialSaved,
+}) {
   const { session } = useAuth();
-  const [liked, setLiked] = useState(false);
+  const [liked, setLiked] = useState(Boolean(initialLiked));
   const [likes, setLikes] = useState(receta.likes ?? receta.contador_likes ?? 0);
-  const [guardado, setGuardado] = useState(false);
+  const [guardado, setGuardado] = useState(Boolean(initialSaved));
   const [isCollectionModalOpen, setIsCollectionModalOpen] = useState(false);
 
   const idToUse = receta.id_receta || receta.id;
 
-  // === CARGA INICIAL: sincroniza estado de corazon y guardado para este usuario ===
+  // === CARGA INICIAL: usa estado precargado por RecipeGrid cuando existe para evitar N+1 HEAD requests ===
   useEffect(() => {
     setLikes(receta.likes ?? receta.contador_likes ?? 0);
+
+    if (initialLiked !== undefined) {
+      setLiked(Boolean(initialLiked));
+      setGuardado(Boolean(initialSaved));
+      return;
+    }
 
     if (!idToUse) return;
     
@@ -75,7 +89,7 @@ export default function RecipeCard({ receta, index = 0, usuarioEsAdmin = false, 
       }
     };
     fetchEstado();
-  }, [idToUse, session?.user?.id, receta]);
+  }, [idToUse, session?.user?.id, receta, initialLiked, initialSaved]);
 
   // === LIKE ===
   const handleFavorite = async (e) => {
@@ -185,7 +199,7 @@ export default function RecipeCard({ receta, index = 0, usuarioEsAdmin = false, 
           height="224"
           loading={index < 3 ? "eager" : "lazy"}
           decoding="async"
-          fetchpriority={index === 0 ? "high" : undefined}
+          fetchPriority={index === 0 ? "high" : undefined}
           className={`w-full h-full object-cover transition-transform duration-700 ease-in-out ${isSelected ? 'scale-110' : 'group-hover:scale-110'}`} 
           src={receta.imagen_url || "https://placehold.co/800x600?text=Receta"}
           onError={(e) => { e.target.onerror = null; e.target.src = "https://placehold.co/800x600?text=No+Image"; }}
@@ -251,22 +265,24 @@ export default function RecipeCard({ receta, index = 0, usuarioEsAdmin = false, 
             onClick={handleFavorite}
             title={liked ? "Ya no me gusta" : "Me gusta"}
             aria-label={liked ? "Quitar de favoritos" : "Añadir a favoritos"}
-            className="flex items-center gap-2 group/heart bg-transparent border-none p-1 cursor-pointer transition-transform active:scale-90"
+            className="flex items-center group/heart bg-transparent border-none p-1 cursor-pointer transition-transform active:scale-90"
           >
             <Heart className={`w-6 h-6 transition-transform group-hover/heart:scale-125 ${liked ? "fill-[#ff4757] text-[#ff4757]" : "text-text-subtle"}`} />
-            <span className="text-sm font-bold text-text-muted pointer-events-none">
-              {likes}
-            </span>
           </button>
+          <span className="text-sm font-bold text-text-muted pointer-events-none">
+            {likes}
+          </span>
         </div>
       </div>
 
-      <CollectionPickerModal 
-        isOpen={isCollectionModalOpen} 
-        onOpenChange={setIsCollectionModalOpen} 
-        recetaId={idToUse}
-        onSaveComplete={handleCollectionSaveComplete}
-      />
+      {isCollectionModalOpen && (
+        <CollectionPickerModal 
+          isOpen={isCollectionModalOpen} 
+          onOpenChange={setIsCollectionModalOpen} 
+          recetaId={idToUse}
+          onSaveComplete={handleCollectionSaveComplete}
+        />
+      )}
     </div>
   );
 }

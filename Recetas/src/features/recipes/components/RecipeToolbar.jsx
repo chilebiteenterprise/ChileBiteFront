@@ -113,10 +113,10 @@ function SearchAutocomplete({ searchQuery, setSearchQuery, allRecipeNames }) {
     const showDropdown = isOpen && suggestions.length > 0;
 
     return (
-        <div ref={containerRef} className="relative w-full max-w-md">
+        <div ref={containerRef} className="relative flex-1 min-w-0 lg:max-w-md">
             {/* Input */}
             <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-text-subtle">
+                <div className="absolute inset-y-0 left-0 pl-3.5 sm:pl-4 flex items-center pointer-events-none text-text-subtle">
                     <SearchIcon />
                 </div>
                 <input
@@ -137,7 +137,7 @@ function SearchAutocomplete({ searchQuery, setSearchQuery, allRecipeNames }) {
                     onChange={handleInputChange}
                     onFocus={() => { if (suggestions.length > 0) setIsOpen(true); }}
                     onKeyDown={handleKeyDown}
-                    className="w-full h-12 pl-11 pr-10 bg-surface-input border border-border-subtle rounded-2xl focus:outline-none focus:ring-2 focus:ring-brand-primary focus:border-transparent text-text-main placeholder:text-text-subtle transition-all font-medium text-sm [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
+                    className="w-full h-11 sm:h-12 pl-10 sm:pl-11 pr-10 bg-surface-input border border-border-subtle rounded-xl sm:rounded-2xl focus:outline-none focus:ring-2 focus:ring-brand-primary focus:border-transparent text-text-main placeholder:text-text-subtle transition-all font-medium text-[15px] sm:text-sm [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
                 />
                 {/* Clear button */}
                 {inputValue && (
@@ -229,114 +229,166 @@ export default function RecipeToolbar({
     filterSaved,
     setFilterSaved,
     hideFavoritesToggle = false,
+    onOpenFilters,
+    activeFilterCount = 0,
+    onResetFilters,
 }) {
     return (
-        <div className="bg-surface-card w-full border border-border-subtle p-5 mt-2 mb-6 rounded-[1.5rem] shadow-sm flex flex-col lg:flex-row lg:items-center gap-6 transition-colors">
-            {/* Left: Logo + Search */}
-            <div className="flex flex-1 items-center gap-4">
-                {/* Corporate icon */}
-                <div className="w-12 h-12 bg-brand-primary text-white rounded-2xl shadow-lg shadow-brand-primary/30 flex items-center justify-center shrink-0 transition-transform hover:scale-105">
-                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                            d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-                    </svg>
+        <div className="bg-surface-card w-full border border-border-subtle p-3.5 sm:p-5 mt-2 mb-6 rounded-[1.5rem] shadow-sm flex flex-col gap-3 sm:gap-4 transition-colors">
+            {/* Sección principal: Buscador + Orden y accesos rápidos */}
+            <div className="flex flex-col lg:flex-row lg:items-center gap-2.5 sm:gap-3.5 lg:gap-5">
+                {/* Fila 1: Logo + Search */}
+                <div className="flex flex-1 min-w-0 items-center gap-2.5 sm:gap-3.5">
+                    {/* Corporate icon */}
+                    <div className="w-11 h-11 sm:w-12 sm:h-12 bg-brand-primary text-white dark:text-[#1c130d] rounded-xl sm:rounded-2xl shadow-md shadow-brand-primary/25 flex items-center justify-center shrink-0 transition-transform hover:scale-105">
+                        <svg className="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+                                d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                        </svg>
+                    </div>
+
+                    <SearchAutocomplete
+                        searchQuery={searchQuery}
+                        setSearchQuery={setSearchQuery}
+                        allRecipeNames={allRecipeNames}
+                    />
                 </div>
 
-                <SearchAutocomplete
-                    searchQuery={searchQuery}
-                    setSearchQuery={setSearchQuery}
-                    allRecipeNames={allRecipeNames}
-                />
-            </div>
+                {/* Fila 2: Ordenar + botones cuadrados armónicos */}
+                <div className="flex items-center gap-2 sm:gap-2.5 w-full lg:w-auto shrink-0">
+                    <div className="relative flex items-center flex-1 min-w-0 sm:flex-none">
+                        <Select
+                            className="w-full sm:w-48 lg:w-52"
+                            placeholder="Ordenar por..."
+                            value={sortField || null}
+                            onChange={(val) => {
+                                setSortField(val || "");
+                            }}
+                        >
+                            <Label className="sr-only">Ordenar</Label>
+                            <Select.Trigger className={`h-11 sm:h-12 w-full bg-surface-input border border-border-subtle hover:border-border-strong text-text-main rounded-xl sm:rounded-2xl ${sortField ? 'pl-3.5 pr-11' : 'px-3.5 sm:px-4'} flex items-center justify-between transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-brand-primary`}>
+                                <Select.Value className="text-sm font-medium text-text-main truncate" />
+                                <Select.Indicator className="text-text-muted shrink-0" />
+                            </Select.Trigger>
+                            <Select.Popover className="bg-surface-elevated text-text-main border border-border-subtle rounded-2xl p-1 shadow-xl">
+                                <ListBox className="bg-surface-elevated text-text-main rounded-xl p-1">
+                                    <ListBox.Item id="creado_en" key="creado_en" textValue="Más Recientes" className="hover:bg-surface-muted text-text-main rounded-xl px-3 py-2.5 cursor-pointer text-sm font-medium">Más Recientes</ListBox.Item>
+                                    <ListBox.Item id="contador_likes" key="contador_likes" textValue="Popularidad" className="hover:bg-surface-muted text-text-main rounded-xl px-3 py-2.5 cursor-pointer text-sm font-medium">Popularidad</ListBox.Item>
+                                    <ListBox.Item id="dificultad" key="dificultad" textValue="Dificultad" className="hover:bg-surface-muted text-text-main rounded-xl px-3 py-2.5 cursor-pointer text-sm font-medium">Dificultad</ListBox.Item>
+                                </ListBox>
+                            </Select.Popover>
+                        </Select>
 
-            {/* Right: Sort controls */}
-            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-                <div className="relative flex items-center">
-                    <Select
-                        className="w-48 lg:w-56"
-                        placeholder="Ordenar por..."
-                        value={sortField || null}
-                        onChange={(val) => {
-                            setSortField(val || "");
-                        }}
+                        {/* Botón de deselección rápida para volver a la recomendación por defecto */}
+                        {sortField && (
+                            <button
+                                type="button"
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    setSortField("");
+                                }}
+                                className="absolute right-8 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full flex items-center justify-center text-text-muted hover:text-text-main hover:bg-surface-muted transition-colors z-10"
+                                title="Volver a recomendación inteligente"
+                                aria-label="Restablecer orden a Para Ti"
+                            >
+                                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" />
+                                </svg>
+                            </button>
+                        )}
+                    </div>
+
+                    <button
+                        type="button"
+                        onClick={() => setSortOrder(sortOrder === "asc" ? "desc" : "asc")}
+                        className="h-11 w-11 sm:h-12 sm:w-12 shrink-0 flex items-center justify-center bg-surface-input border border-border-subtle rounded-xl sm:rounded-2xl hover:bg-surface-muted transition-colors text-text-muted shadow-sm active:scale-95"
+                        title={sortOrder === "asc" ? "Orden Ascendente" : "Orden Descendente"}
+                        aria-label={sortOrder === "asc" ? "Cambiar a orden descendente" : "Cambiar a orden ascendente"}
                     >
-                        <Label className="sr-only">Ordenar</Label>
-                        <Select.Trigger className={`h-12 w-full bg-surface-input border border-border-subtle hover:border-border-strong text-text-main rounded-2xl ${sortField ? 'pl-4 pr-12' : 'px-4'} flex items-center justify-between transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-brand-primary`}>
-                            <Select.Value className="text-sm font-medium text-text-main truncate" />
-                            <Select.Indicator className="text-text-muted shrink-0" />
-                        </Select.Trigger>
-                        <Select.Popover className="bg-surface-elevated text-text-main border border-border-subtle rounded-2xl p-1 shadow-xl">
-                            <ListBox className="bg-surface-elevated text-text-main rounded-xl p-1">
-                                <ListBox.Item id="creado_en" key="creado_en" textValue="Más Recientes" className="hover:bg-surface-muted text-text-main rounded-xl px-3 py-2.5 cursor-pointer text-sm font-medium">Más Recientes</ListBox.Item>
-                                <ListBox.Item id="contador_likes" key="contador_likes" textValue="Popularidad" className="hover:bg-surface-muted text-text-main rounded-xl px-3 py-2.5 cursor-pointer text-sm font-medium">Popularidad</ListBox.Item>
-                                <ListBox.Item id="dificultad" key="dificultad" textValue="Dificultad" className="hover:bg-surface-muted text-text-main rounded-xl px-3 py-2.5 cursor-pointer text-sm font-medium">Dificultad</ListBox.Item>
-                            </ListBox>
-                        </Select.Popover>
-                    </Select>
+                        <svg
+                            className={`w-5 h-5 transition-transform duration-300 ${sortOrder === "desc" ? "rotate-180" : ""}`}
+                            fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                        >
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+                                d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12" />
+                        </svg>
+                    </button>
 
-                    {/* Botón de deselección rápida para volver a la recomendación por defecto */}
-                    {sortField && (
+                    {!hideFavoritesToggle && (
                         <button
                             type="button"
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                setSortField("");
-                            }}
-                            className="absolute right-8 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full flex items-center justify-center text-text-muted hover:text-text-main hover:bg-surface-muted transition-colors z-10"
-                            title="Volver a recomendación inteligente"
-                            aria-label="Restablecer orden a Para Ti"
+                            onClick={() => setFilterSaved(!filterSaved)}
+                            className={`h-11 w-11 sm:h-12 sm:w-12 shrink-0 flex items-center justify-center border rounded-xl sm:rounded-2xl transition-all shadow-sm active:scale-95 ${filterSaved ? 'bg-brand-subtle border-brand-primary text-brand-primary shadow-brand-primary/20' : 'bg-surface-input border-border-subtle text-text-subtle hover:text-text-main hover:bg-surface-muted'}`}
+                            title={filterSaved ? "Mostrar Todas" : "Mis Favoritos"}
+                            aria-label={filterSaved ? "Mostrar todas las recetas" : "Filtrar por mis recetas favoritas"}
                         >
-                            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" />
+                            <svg className={`w-5 h-5 ${filterSaved ? 'fill-current' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
                             </svg>
                         </button>
                     )}
-                </div>
 
-                <button
-                    onClick={() => setSortOrder(sortOrder === "asc" ? "desc" : "asc")}
-                    className="h-12 w-12 flex items-center justify-center bg-surface-input border border-border-subtle rounded-2xl hover:bg-surface-muted transition-colors text-text-muted shadow-sm"
-                    title={sortOrder === "asc" ? "Orden Ascendente" : "Orden Descendente"}
-                    aria-label={sortOrder === "asc" ? "Cambiar a orden descendente" : "Cambiar a orden ascendente"}
-                >
-                    <svg
-                        className={`w-5 h-5 transition-transform duration-300 ${sortOrder === "desc" ? "rotate-180" : ""}`}
-                        fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                    {/* Acceso a Calculadora de Macros */}
+                    <a
+                        href="/calculadora"
+                        className="h-11 w-11 sm:h-12 sm:w-auto sm:px-4 shrink-0 flex items-center justify-center gap-2 bg-surface-input border border-border-subtle hover:border-brand-primary/50 hover:bg-surface-muted text-text-main rounded-xl sm:rounded-2xl transition-all shadow-sm font-semibold text-sm group active:scale-95"
+                        title="Calculadora de Macronutrientes y Porciones"
+                        aria-label="Ir a la Calculadora de Macronutrientes"
                     >
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                            d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12" />
-                    </svg>
-                </button>
-
-                {!hideFavoritesToggle && (
-                    <button
-                        onClick={() => setFilterSaved(!filterSaved)}
-                        className={`h-12 w-12 flex items-center justify-center border rounded-2xl transition-all shadow-sm ${filterSaved ? 'bg-brand-subtle border-brand-primary text-brand-primary shadow-brand-primary/20' : 'bg-surface-input border-border-subtle text-text-subtle hover:text-text-main hover:bg-surface-muted'}`}
-                        title={filterSaved ? "Mostrar Todas" : "Mis Favoritos"}
-                        aria-label={filterSaved ? "Mostrar todas las recetas" : "Filtrar por mis recetas favoritas"}
-                    >
-                        <svg className={`w-5 h-5 ${filterSaved ? 'fill-current' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
+                        <svg className="w-5 h-5 text-brand-primary transition-transform group-hover:scale-110 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <rect x="4" y="2" width="16" height="20" rx="2" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                            <line x1="8" y1="6" x2="16" y2="6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                            <line x1="16" y1="14" x2="16" y2="18" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                            <path d="M16 10h.01M12 10h.01M8 10h.01M12 14h.01M8 14h.01M12 18h.01M8 18h.01" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
                         </svg>
-                    </button>
-                )}
-
-                {/* Acceso a Calculadora de Macros */}
-                <a
-                    href="/calculadora"
-                    className="h-12 px-3.5 sm:px-4 flex items-center gap-2 bg-surface-input border border-border-subtle hover:border-brand-primary/50 hover:bg-surface-muted text-text-main rounded-2xl transition-all shadow-sm font-semibold text-sm group shrink-0"
-                    title="Calculadora de Macronutrientes y Porciones"
-                    aria-label="Ir a la Calculadora de Macronutrientes"
-                >
-                    <svg className="w-5 h-5 text-brand-primary transition-transform group-hover:scale-110 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <rect x="4" y="2" width="16" height="20" rx="2" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                        <line x1="8" y1="6" x2="16" y2="6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                        <line x1="16" y1="14" x2="16" y2="18" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                        <path d="M16 10h.01M12 10h.01M8 10h.01M12 14h.01M8 14h.01M12 18h.01M8 18h.01" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                    </svg>
-                    <span className="hidden sm:inline">Calculadora</span>
-                </a>
+                        <span className="hidden sm:inline">Calculadora</span>
+                    </a>
+                </div>
             </div>
+
+            {/* Sub-sección dedicada de Filtros dentro de la misma tarjeta (móvil < md) */}
+            {onOpenFilters && (
+                <div className="md:hidden pt-2.5 border-t border-border-subtle/80 flex items-center gap-2">
+                    <button
+                        type="button"
+                        onClick={onOpenFilters}
+                        aria-label="Abrir filtros"
+                        className={`flex-1 h-11 px-3.5 rounded-xl border flex items-center justify-between transition-all cursor-pointer active:scale-[0.98] ${
+                            activeFilterCount > 0
+                                ? 'bg-brand-subtle border-brand-primary/50 text-brand-primary'
+                                : 'bg-surface-input hover:bg-surface-muted border-border-subtle text-text-main'
+                        }`}
+                    >
+                        <span className="flex items-center gap-2 min-w-0">
+                            <svg className="w-4 h-4 text-brand-primary shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+                            </svg>
+                            <span className="text-sm font-semibold truncate">Filtros</span>
+                            {activeFilterCount > 0 && (
+                                <span className="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-brand-primary text-white dark:text-[#1c130d] shrink-0">
+                                    {activeFilterCount}
+                                </span>
+                            )}
+                        </span>
+                        <span className="text-xs text-text-subtle font-medium flex items-center gap-1 shrink-0">
+                            <span>{activeFilterCount > 0 ? 'Editar' : 'País, dificultad, plato'}</span>
+                            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                            </svg>
+                        </span>
+                    </button>
+
+                    {activeFilterCount > 0 && onResetFilters && (
+                        <button
+                            type="button"
+                            onClick={onResetFilters}
+                            className="h-11 px-3.5 shrink-0 rounded-xl bg-surface-input border border-border-subtle text-xs font-bold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors active:scale-95"
+                        >
+                            Limpiar
+                        </button>
+                    )}
+                </div>
+            )}
         </div>
     );
 }

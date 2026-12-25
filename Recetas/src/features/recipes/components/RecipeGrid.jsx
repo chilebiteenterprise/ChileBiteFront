@@ -30,20 +30,28 @@ const RecetarioContent = ({ collectionId, collectionTitle }) => {
     const handleClearSelection = () => setSelectedRecipes([]);
 
     const [error, setError] = useState(null);
-    const [selectedCategories, setSelectedCategories] = useState([]);
+    const [selectedTipos, setSelectedTipos] = useState([]);
+    const [selectedEstilos, setSelectedEstilos] = useState([]);
     const [selectedPortions, setSelectedPortions] = useState([]);
-    const [selectedCountry, setSelectedCountry] = useState("");
+    const [selectedCountries, setSelectedCountries] = useState([]);
     const [selectedDifficulty, setSelectedDifficulty] = useState(0);
     const [searchQuery, setSearchQuery] = useState("");
     const [sortField, setSortField] = useState("");
     const [sortOrder, setSortOrder] = useState("desc");
     const [currentPage, setCurrentPage] = useState(1);
+    const [isFiltersOpen, setIsFiltersOpen] = useState(false);
     const perPage = 12;
+
+    const activeFilterCount =
+        selectedTipos.length +
+        selectedEstilos.length +
+        selectedCountries.length +
+        (selectedDifficulty > 0 ? 1 : 0);
 
     // Reiniciar paginación al filtrar o ordenar
     useEffect(() => {
         setCurrentPage(1);
-    }, [selectedCategories, selectedPortions, selectedCountry, selectedDifficulty, searchQuery, sortField, sortOrder, filterSaved]);
+    }, [selectedTipos, selectedEstilos, selectedPortions, selectedCountries, selectedDifficulty, searchQuery, sortField, sortOrder, filterSaved]);
 
     useEffect(() => {
         if (!user?.id) {
@@ -170,7 +178,9 @@ const RecetarioContent = ({ collectionId, collectionTitle }) => {
                         creado_en: r.fecha_creacion,
                         pais_nombre: r.core_pais?.nombre || '',
                         tipo_plato_detalle: r.core_tipoplato ? { nombre: r.core_tipoplato.nombre } : null,
-                        estilos_vida_detalle: r.core_receta_estilos_vida ? r.core_receta_estilos_vida.map(e => ({ nombre: e.core_estilovida?.nombre })) : [],
+                        estilos_vida_detalle: r.core_receta_estilos_vida
+                            ? r.core_receta_estilos_vida.map(e => ({ nombre: e.core_estilovida?.nombre }))
+                            : [],
                         usuario_nombre: profile.username || 'Chef'
                     };
                 });
@@ -214,9 +224,10 @@ const RecetarioContent = ({ collectionId, collectionTitle }) => {
 
     // función resetFilters ...
     const resetFilters = () => {
-        setSelectedCategories([]);
+        setSelectedTipos([]);
+        setSelectedEstilos([]);
         setSelectedPortions([]);
-        setSelectedCountry("");
+        setSelectedCountries([]);
         setSelectedDifficulty(0);
         setSearchQuery("");
         setSortField("");
@@ -233,18 +244,22 @@ const RecetarioContent = ({ collectionId, collectionTitle }) => {
             result = result.filter(r => savedRecipeIds.has(r.id) || savedRecipeIds.has(Number(r.id)));
         }
 
-        // Filtro por Tipo de Plato y/o Estilo de Vida
-        if (selectedCategories.length > 0) {
+        // Los grupos se combinan con AND (cada filtro estrecha el resultado):
+        // Tipo de Plato: la receta debe ser de alguno de los tipos elegidos (OR interno).
+        if (selectedTipos.length > 0) {
+            result = result.filter((r) => selectedTipos.includes(r.tipo_plato_detalle?.nombre));
+        }
+        // Estilo de Vida: la receta debe cumplir TODOS los estilos elegidos (restricciones dietéticas).
+        if (selectedEstilos.length > 0) {
             result = result.filter((r) => {
-                const isTipoPlato = selectedCategories.includes(r.tipo_plato_detalle?.nombre);
-                const isEstiloVida = r.estilos_vida_detalle?.some(estilo => selectedCategories.includes(estilo.nombre));
-                return isTipoPlato || isEstiloVida;
+                const nombres = (r.estilos_vida_detalle || []).map((e) => e.nombre);
+                return selectedEstilos.every((e) => nombres.includes(e));
             });
         }
 
         // Filtro por País
-        if (selectedCountry) {
-            result = result.filter((r) => r.pais_nombre === selectedCountry);
+        if (selectedCountries.length > 0) {
+            result = result.filter((r) => selectedCountries.includes(r.pais_nombre));
         }
 
         // Filtro por Dificultad
@@ -289,9 +304,10 @@ const RecetarioContent = ({ collectionId, collectionTitle }) => {
         return result;
     }, [
         recipes,
-        selectedCategories,
+        selectedTipos,
+        selectedEstilos,
         selectedPortions,
-        selectedCountry,
+        selectedCountries,
         selectedDifficulty,
         searchQuery,
         sortField,
@@ -302,6 +318,17 @@ const RecetarioContent = ({ collectionId, collectionTitle }) => {
     ]);
     // ---------------------------------------------------------------------------------------------------
 
+
+    // Base para los conteos de los filtros: recetas tras búsqueda, favoritas y dificultad
+    // (los filtros de país/tipo/estilo se aplican dentro de RecipeFilters por grupo).
+    const facetBase = useMemo(() => {
+        let result = recipes;
+        if (filterSaved) result = result.filter((r) => savedRecipeIds.has(r.id) || savedRecipeIds.has(Number(r.id)));
+        if (selectedDifficulty > 0) result = result.filter((r) => dificultadToNivel(r.dificultad) <= selectedDifficulty);
+        const q = searchQuery.trim().toLowerCase();
+        if (q) result = result.filter((r) => r.nombre.toLowerCase().includes(q));
+        return result;
+    }, [recipes, filterSaved, savedRecipeIds, selectedDifficulty, searchQuery]);
 
     const totalPages = Math.ceil(filteredRecipes.length / perPage);
     const paginatedRecipes = filteredRecipes.slice(
@@ -351,22 +378,28 @@ const RecetarioContent = ({ collectionId, collectionTitle }) => {
     }
 
     return (
-        <div className="flex flex-row gap-4 lg:gap-6 relative min-h-[calc(100vh-4rem)]">
+        <div className="flex flex-col md:flex-row gap-2 md:gap-4 lg:gap-6 relative min-h-[calc(100vh-4rem)] w-full max-w-full overflow-x-clip">
             {/* ======================================================== */}
             
             <RecipeFilters
-                selectedCategories={selectedCategories}
-                setSelectedCategories={setSelectedCategories}
+                selectedTipos={selectedTipos}
+                setSelectedTipos={setSelectedTipos}
+                selectedEstilos={selectedEstilos}
+                setSelectedEstilos={setSelectedEstilos}
                 selectedPortions={selectedPortions}
                 setSelectedPortions={setSelectedPortions}
-                selectedCountry={selectedCountry}
-                setSelectedCountry={setSelectedCountry}
+                selectedCountries={selectedCountries}
+                setSelectedCountries={setSelectedCountries}
+                recipes={facetBase}
                 selectedDifficulty={selectedDifficulty}
                 setSelectedDifficulty={setSelectedDifficulty}
                 resetFilters={resetFilters}
+                isOpen={isFiltersOpen}
+                setIsOpen={setIsFiltersOpen}
+                activeFilterCount={activeFilterCount}
             />
 
-            <section className="flex-1 px-4 lg:px-6 relative min-h-0 pb-6 rounded-l-2xl">
+            <section className="flex-1 min-w-0 w-full px-4 lg:px-6 relative min-h-0 pb-6 rounded-l-2xl">
                 {collectionTitle && (
                     <div className="mb-6 pt-2">
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 sm:p-7 rounded-3xl bg-white dark:bg-[#202026] border border-border-subtle dark:border-zinc-800 shadow-sm transition-colors">
@@ -405,6 +438,9 @@ const RecetarioContent = ({ collectionId, collectionTitle }) => {
                     filterSaved={filterSaved}
                     setFilterSaved={setFilterSaved}
                     hideFavoritesToggle={!!collectionId}
+                    onOpenFilters={() => setIsFiltersOpen(true)}
+                    activeFilterCount={activeFilterCount}
+                    onResetFilters={resetFilters}
                 />
 
                 {/* Grid de recetas */}
@@ -427,6 +463,8 @@ const RecetarioContent = ({ collectionId, collectionTitle }) => {
                                     usuarioEsAdmin={usuarioEsAdmin} 
                                     isSelected={selectedRecipes.includes(r.id)}
                                     onToggleSelect={handleToggleSelect}
+                                    initialLiked={likedRecipeIds.has(r.id) || likedRecipeIds.has(Number(r.id))}
+                                    initialSaved={savedRecipeIds.has(r.id) || savedRecipeIds.has(Number(r.id))}
                                 />
                             </div>
                         ))}
@@ -529,7 +567,7 @@ const RecetarioContent = ({ collectionId, collectionTitle }) => {
     );
 };
 
-export default function RecipeGrid({ collectionId, collectionTitle }) {
+export default function RecipeGrid({ collectionId = null, collectionTitle = "" } = {}) {
     return (
         <AuthProvider>
             <RecetarioContent collectionId={collectionId} collectionTitle={collectionTitle} />

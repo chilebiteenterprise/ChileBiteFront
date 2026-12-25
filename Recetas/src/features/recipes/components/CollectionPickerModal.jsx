@@ -84,6 +84,8 @@ export default function CollectionPickerModal({ isOpen, onOpenChange, recetaId, 
     }
   };
 
+  if (!isOpen) return null;
+
   return (
     <Modal>
       <Modal.Backdrop isOpen={isOpen} onOpenChange={onOpenChange} className="bg-black/60 backdrop-blur-md">

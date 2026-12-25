@@ -31,7 +31,7 @@ export default defineConfig({
   trailingSlash: 'never',
   adapter: vercel(),
   build: {
-    inlineStylesheets: 'always',
+    inlineStylesheets: 'auto',
   },
   devToolbar: {
     enabled: false
@@ -43,7 +43,6 @@ export default defineConfig({
       include: [
         'dompurify',
         '@heroui/react',
-        '@heroui/toast',
         'lucide-react',
         '@supabase/supabase-js',
         'maplibre-gl',
@@ -59,6 +58,7 @@ export default defineConfig({
     react(),
     sitemap({
       customPages: recipeUrls,
+      filter: (page) => !/\/(admin|profile|settings|auth|pagos)(\/|$)/.test(new URL(page).pathname),
     })
   ]
 });
