@@ -193,26 +193,52 @@ export const formatScaledIngredient = (rawCantidad, rawUnidad, nombre) => {
  * Escala y formatea de forma inteligente una línea de texto plano de ingrediente.
  * Ejemplo: "150 g de Zapallo" con escala 13 -> "1 kilo y 950 gramos de Zapallo"
  */
+function isNumberChar(ch) {
+  return (ch >= '0' && ch <= '9') || ch === '.' || ch === ',';
+}
+
+function isLetterChar(ch) {
+  return /[a-zA-ZáéíóúÁÉÍÓÚñÑ]/.test(ch);
+}
+
 export const formatScaledIngredientText = (line, scale = 1) => {
   if (!line) return '';
   if (scale === 1) return line;
 
-  // Busca patrones como "150 g de ...", "2 tazas de ...", "1 unidad de ..."
-  const match = line.match(/^([\d.,]+)\s*([a-zA-ZáéíóúÁÉÍÓÚñÑ]+)?\s*(de\s+)?(.*)$/i);
-  if (!match) return line;
+  const trimmed = String(line).trim();
+  let numEnd = 0;
+  while (numEnd < trimmed.length && isNumberChar(trimmed.charAt(numEnd))) {
+    numEnd += 1;
+  }
+  if (numEnd === 0) return line;
 
-  const rawNum = parseFloat(match[1].replace(',', '.'));
+  const rawNum = parseFloat(trimmed.slice(0, numEnd).replace(',', '.'));
   if (isNaN(rawNum)) return line;
 
   const scaledNum = rawNum * scale;
-  const unit = match[2] || '';
-  const rest = match[4] || '';
+  const afterNum = trimmed.slice(numEnd).trimStart();
+
+  let unitEnd = 0;
+  while (unitEnd < afterNum.length && isLetterChar(afterNum.charAt(unitEnd))) {
+    unitEnd += 1;
+  }
+
+  let unit = unitEnd > 0 ? afterNum.slice(0, unitEnd) : '';
+  let rest = afterNum.slice(unitEnd).trimStart();
+
+  if (rest.toLowerCase().startsWith('de ')) {
+    rest = rest.slice(3).trimStart();
+  }
+
+  if (unit && unit.toLowerCase() === 'de') {
+    unit = '';
+  }
 
   if (unit) {
     return formatScaledIngredient(scaledNum, unit, rest);
   }
 
   const cleanCant = Number(scaledNum.toFixed(1)).toString();
-  return `${cleanCant} ${rest}`;
+  return rest ? `${cleanCant} ${rest}` : cleanCant;
 };
 

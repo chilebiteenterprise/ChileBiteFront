@@ -71,14 +71,28 @@ function getWebpayConfig() {
   };
 }
 
+let devEphemeralSigningSecret = null;
+
 function getServerSigningSecret() {
-  return (
+  const configured =
     import.meta.env?.PAYMENT_SIGNING_SECRET ||
     process.env.PAYMENT_SIGNING_SECRET ||
     import.meta.env?.GEMINI_API_KEY ||
-    process.env.GEMINI_API_KEY ||
-    'chilebite-webpay3g-default-server-secret-2026'
-  );
+    process.env.GEMINI_API_KEY;
+
+  if (configured) {
+    return configured;
+  }
+
+  const isProd = import.meta.env?.PROD || process.env.NODE_ENV === 'production';
+  if (isProd) {
+    throw new Error('PAYMENT_SIGNING_SECRET no está configurado en el servidor.');
+  }
+
+  if (!devEphemeralSigningSecret) {
+    devEphemeralSigningSecret = crypto.randomBytes(32).toString('hex');
+  }
+  return devEphemeralSigningSecret;
 }
 
 /**

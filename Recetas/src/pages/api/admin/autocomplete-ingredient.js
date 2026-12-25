@@ -113,7 +113,7 @@ export const POST = async ({ request }) => {
       .eq('id', user.id)
       .maybeSingle();
 
-    const isAdmin = profile?.role === 'admin' || profile?.rol === 'admin';
+    const isAdmin = profile?.role === 'admin';
     if (!isAdmin) {
       return jsonResponse(
         { error: 'Permisos insuficientes: se requiere rol de administrador.' },

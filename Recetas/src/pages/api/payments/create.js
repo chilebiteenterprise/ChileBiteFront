@@ -64,10 +64,36 @@ export const POST = async ({ request, url }) => {
     // session_id en Transbank admite máximo 61 caracteres (UUID 36 + ':' + planId <= 47 chars)
     const sessionId = `${user.id}:${planId}`.slice(0, 61);
 
-    const origin =
-      body.returnOrigin ||
-      request.headers.get('origin') ||
-      `${url.protocol}//${url.host}`;
+    const serverOrigin = `${url.protocol}//${url.host}`;
+    const configuredSite =
+      import.meta.env?.PUBLIC_SITE_URL || process.env.PUBLIC_SITE_URL || '';
+    const ALLOWED_ORIGINS = new Set([
+      'https://chilebite.cl',
+      'https://www.chilebite.cl',
+      'http://localhost:4321',
+      'http://127.0.0.1:4321',
+      serverOrigin,
+    ]);
+    if (configuredSite) {
+      try {
+        ALLOWED_ORIGINS.add(new URL(configuredSite).origin);
+      } catch {
+        // ignore invalid site url
+      }
+    }
+
+    let origin = serverOrigin;
+    const candidateOrigin = body.returnOrigin || request.headers.get('origin') || '';
+    if (candidateOrigin) {
+      try {
+        const parsedOrigin = new URL(candidateOrigin).origin;
+        if (ALLOWED_ORIGINS.has(parsedOrigin)) {
+          origin = parsedOrigin;
+        }
+      } catch {
+        // untrusted or malformed origin falls back to serverOrigin
+      }
+    }
 
     const returnUrl = `${origin.replace(/\/$/, '')}/pagos/retorno?plan=${encodeURIComponent(
       planId

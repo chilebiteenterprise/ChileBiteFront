@@ -18,6 +18,26 @@ export const prerender = false;
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
 const CATALOG_CACHE_TTL_MS = 5 * 60 * 1000;
 const catalogCache = new Map();
+const inFlightQuotaByUser = new Map();
+const userQuotaLockQueue = new Map();
+
+async function withUserQuotaLock(userId, fn) {
+  const prev = userQuotaLockQueue.get(userId) || Promise.resolve();
+  let release;
+  const next = new Promise((resolve) => {
+    release = resolve;
+  });
+  userQuotaLockQueue.set(userId, prev.then(() => next));
+  await prev;
+  try {
+    return await fn();
+  } finally {
+    release();
+    if (userQuotaLockQueue.get(userId) === next) {
+      userQuotaLockQueue.delete(userId);
+    }
+  }
+}
 
 export function clearIngredientCatalogCache() {
   catalogCache.clear();
@@ -236,38 +256,58 @@ export const POST = async ({ request }) => {
       return jsonResponse({ error: COPILOT_MESSAGES.AUTH_INVALID }, 401);
     }
 
-    // Verificar cuota mensual en ai_usage_log
-    const startOfMonth = new Date();
-    startOfMonth.setDate(1);
-    startOfMonth.setHours(0, 0, 0, 0);
-
-    const { data: usageLogs, error: usageError } = await supabaseServer
-      .from('ai_usage_log')
-      .select('id')
-      .eq('user_id', user.id)
-      .gte('created_at', startOfMonth.toISOString());
-
-    if (usageError) {
-      console.error('[Copilot POST] Error verificando ai_usage_log:', usageError);
-      return jsonResponse({ error: COPILOT_MESSAGES.LOAD_ERROR }, 500);
-    }
-
     const aiSubRecord = user.user_metadata?.chilebite_subscriptions?.ai_pro;
     const isPro = verifySubscriptionRecord(user.id, aiSubRecord);
     const MAX_REQUESTS = isPro ? CHILEBITE_PLANS.ai_pro.monthlyAiLimit : 10;
-    const currentUsage = usageLogs?.length || 0;
 
-    if (currentUsage >= MAX_REQUESTS) {
-      return jsonResponse(
-        {
-          error: isPro
-            ? `Has alcanzado tu límite mensual de ${MAX_REQUESTS} consultas de tu Suscripción Chef IA.`
-            : 'Has alcanzado el límite gratuito de 10 consultas mensuales. Activa tu Suscripción Chef IA por $1.000/mes para contar con 150 consultas mensuales.',
-          isPro,
-        },
-        429
-      );
+    let quotaReserved = false;
+    let currentUsage = 0;
+
+    // Verificar y reservar cuota mensual de forma atómica por usuario (evita TOCTOU)
+    const quotaCheck = await withUserQuotaLock(user.id, async () => {
+      const startOfMonth = new Date();
+      startOfMonth.setDate(1);
+      startOfMonth.setHours(0, 0, 0, 0);
+
+      const { data: usageLogs, error: usageError } = await supabaseServer
+        .from('ai_usage_log')
+        .select('id')
+        .eq('user_id', user.id)
+        .gte('created_at', startOfMonth.toISOString());
+
+      if (usageError) {
+        console.error('[Copilot POST] Error verificando ai_usage_log:', usageError);
+        return { errorResponse: jsonResponse({ error: COPILOT_MESSAGES.LOAD_ERROR }, 500) };
+      }
+
+      const persistedUsage = usageLogs?.length || 0;
+      const inFlight = inFlightQuotaByUser.get(user.id) || 0;
+
+      if (persistedUsage + inFlight >= MAX_REQUESTS) {
+        return {
+          errorResponse: jsonResponse(
+            {
+              error: isPro
+                ? `Has alcanzado tu límite mensual de ${MAX_REQUESTS} consultas de tu Suscripción Chef IA.`
+                : 'Has alcanzado el límite gratuito de 10 consultas mensuales. Activa tu Suscripción Chef IA por $1.000/mes para contar con 150 consultas mensuales.',
+              isPro,
+            },
+            429
+          ),
+        };
+      }
+
+      inFlightQuotaByUser.set(user.id, inFlight + 1);
+      quotaReserved = true;
+      return { persistedUsage };
+    });
+
+    if (quotaCheck.errorResponse) {
+      return quotaCheck.errorResponse;
     }
+    currentUsage = quotaCheck.persistedUsage;
+
+    try {
 
     let body = null;
     try {
@@ -504,6 +544,16 @@ Catálogo oficial completo de ingredientes disponibles en ChileBite (${promptCat
       },
       200
     );
+    } finally {
+      if (quotaReserved) {
+        const remainingInFlight = (inFlightQuotaByUser.get(user.id) || 1) - 1;
+        if (remainingInFlight > 0) {
+          inFlightQuotaByUser.set(user.id, remainingInFlight);
+        } else {
+          inFlightQuotaByUser.delete(user.id);
+        }
+      }
+    }
   } catch (err) {
     console.error('[Copilot API Error]:', err);
     return jsonResponse({ error: COPILOT_MESSAGES.LOAD_ERROR }, 500);

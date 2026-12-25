@@ -96,6 +96,21 @@ export const POST = async ({ request }) => {
         { name: 'Oferta Destacada', price: 1990, unit: 'kg' },
       ];
 
+    const defaultLocaleImage =
+      'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&q=80&w=800';
+    let safeImage = defaultLocaleImage;
+    const rawImage = String(body.image || '').trim();
+    if (rawImage) {
+      try {
+        const parsedImg = new URL(rawImage);
+        if (parsedImg.protocol === 'https:' || parsedImg.protocol === 'http:') {
+          safeImage = parsedImg.toString();
+        }
+      } catch {
+        safeImage = defaultLocaleImage;
+      }
+    }
+
     const savedLocale = {
       id: localeId,
       ownerId: user.id,
@@ -103,9 +118,7 @@ export const POST = async ({ request }) => {
       description:
         String(body.description || '').trim() ||
       'Local suscrito a Local Marketplace de ChileBite con productos frescos seleccionados.',
-      image:
-        String(body.image || '').trim() ||
-        'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&q=80&w=800',
+      image: safeImage,
       rating: existingLocale?.rating || 5.0,
       distance: '0.8 km',
       category,

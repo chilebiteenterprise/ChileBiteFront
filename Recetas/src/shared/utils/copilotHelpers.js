@@ -49,8 +49,9 @@ export function formatMissingIngredientsMessage(missingNames = [], { partialLoad
 const ALLOWED_CONTROLLED_MESSAGES = new Set(Object.values(COPILOT_MESSAGES));
 
 export function isMissingIngredientNotice(msg = '') {
-  return /^(?:Lo lamento|Lo siento|Disculpa)[,\s]+(?:aún\s+|por ahora\s+|actualmente\s+)?(?:no tenemos|no contamos con|no disponemos de)\b/i.test(
-    String(msg || '').trim()
+  const normalized = String(msg || '').trim().replace(/\s+/g, ' ');
+  return /^(?:Lo lamento|Lo siento|Disculpa),? (?:aún |por ahora |actualmente )?(?:no tenemos|no contamos con|no disponemos de)\b/i.test(
+    normalized
   );
 }
 
@@ -78,11 +79,29 @@ export function extractMissingIngredientNamesFromNotice(msg = '') {
       .filter(Boolean);
   }
 
-  const singleMatch = text.match(
-    /no tenemos(?:\s+el ingrediente)?\s+([^.,\n]{2,50}?)(?:\s+en nuestra base|\s+por ahora|\s+aún|$)/i
-  );
-  if (singleMatch?.[1]) {
-    return [singleMatch[1].replace(/^["'¿]+|["'?]+$/g, '').trim()].filter(Boolean);
+  const lower = text.toLowerCase();
+  const anchorIdx = lower.indexOf('no tenemos');
+  if (anchorIdx !== -1) {
+    let slice = text.slice(anchorIdx + 'no tenemos'.length).trim();
+    if (/^el ingrediente\b/i.test(slice)) {
+      slice = slice.slice('el ingrediente'.length).trim();
+    }
+    const stopMarkers = [' en nuestra base', ' por ahora', ' aún', '.', ',', '\n'];
+    let endIdx = slice.length;
+    const sliceLower = slice.toLowerCase();
+    for (const marker of stopMarkers) {
+      const idx = sliceLower.indexOf(marker);
+      if (idx !== -1 && idx < endIdx) {
+        endIdx = idx;
+      }
+    }
+    const candidate = slice
+      .slice(0, Math.min(endIdx, 50))
+      .replace(/^["'¿]+|["'?]+$/g, '')
+      .trim();
+    if (candidate.length >= 2) {
+      return [candidate];
+    }
   }
 
   return [];
@@ -189,6 +208,27 @@ function getSpanishWordForms(word = '') {
  * Busca la mejor coincidencia semántica de un ingrediente dentro de una lista de candidatos de `core_ingrediente`.
  * Exige coincidencia por palabra completa o raíz singular/plural para evitar falsos positivos (ej. "sal" -> "salmón", "papa" -> "papaya").
  */
+function isAlphaNumBoundaryChar(ch) {
+  if (!ch) return false;
+  return /[a-z0-9_áéíóúñ]/i.test(ch);
+}
+
+function containsWholePhrase(haystack, needle) {
+  if (!haystack || !needle) return false;
+  let fromIndex = 0;
+  while (fromIndex <= haystack.length - needle.length) {
+    const idx = haystack.indexOf(needle, fromIndex);
+    if (idx === -1) return false;
+    const before = idx > 0 ? haystack[idx - 1] : '';
+    const after = idx + needle.length < haystack.length ? haystack[idx + needle.length] : '';
+    if (!isAlphaNumBoundaryChar(before) && !isAlphaNumBoundaryChar(after)) {
+      return true;
+    }
+    fromIndex = idx + 1;
+  }
+  return false;
+}
+
 export function findBestIngredientMatch(queryName, candidates = []) {
   if (!queryName || !Array.isArray(candidates) || candidates.length === 0) return null;
 
@@ -242,9 +282,7 @@ export function findBestIngredientMatch(queryName, candidates = []) {
       score += 1000;
     } else if (candLower.startsWith(`${cleanedLower} `) || candLower === cleanedLower) {
       score += 500;
-    } else if (
-      new RegExp(`\\b${cleanedLower.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(candLower)
-    ) {
+    } else if (containsWholePhrase(candLower, cleanedLower)) {
       score += 300;
     }
 
