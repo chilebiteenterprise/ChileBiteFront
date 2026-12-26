@@ -669,7 +669,7 @@ export default function CopilotChat({
         return (
           <div
             key={idx}
-            className="bg-[#261e1a] p-4 rounded-xl border border-white/10 hover:border-[#A0522D]/50 transition-colors group flex flex-col gap-3"
+            className="bg-[#1e1814] p-4 rounded-2xl border border-[#382c23] hover:border-[#b08968]/50 transition-colors group flex flex-col gap-3"
           >
             <div>
               <h4 className="font-bold text-white mb-1 text-base">{recipe.nombre}</h4>
@@ -783,7 +783,7 @@ export default function CopilotChat({
                 type="button"
                 onClick={() => handleUseRecipeClick(recipe, recipeKey)}
                 disabled={usingRecipe}
-                className="w-full py-2.5 bg-[#A0522D] hover:bg-[#944925] disabled:opacity-50 disabled:cursor-wait active:scale-[0.98] text-white text-xs font-bold rounded-lg transition-all shadow-[0_4px_14px_0_rgba(160,82,45,0.39)] disabled:shadow-none mt-1 cursor-pointer"
+                className="w-full py-2.5 bg-[#c87d42] hover:bg-[#d98c4f] disabled:opacity-50 disabled:cursor-wait active:scale-[0.98] text-[#171310] text-xs font-extrabold rounded-xl transition-all shadow-sm disabled:shadow-none mt-1 cursor-pointer"
               >
                 {usingRecipe ? 'Cargando ingredientes...' : 'Usar esta receta →'}
               </button>
@@ -818,17 +818,17 @@ export default function CopilotChat({
         role="dialog"
         aria-modal="false"
         aria-label="Chef IA"
-        className={`fixed top-0 right-0 h-[100dvh] w-full sm:w-[450px] z-[120] transform transition-transform duration-500 cubic-bezier(0.4, 0, 0.2, 1) ${
+        className={`fixed top-0 right-0 h-[100dvh] w-full sm:w-[450px] z-[120] transform transition-transform duration-350 ease-[cubic-bezier(0.32,0.72,0,1)] ${
           isOpen ? 'translate-x-0' : 'translate-x-full'
-        } bg-[#19120f]/92 backdrop-blur-[20px] border-l border-white/10 shadow-[0_0_40px_rgba(0,0,0,0.5)] flex flex-col text-[#efdfd9]`}
+        } bg-[#1b1512]/96 backdrop-blur-xl border-l border-[#382c23] shadow-[0_0_40px_rgba(0,0,0,0.5)] flex flex-col text-[#faede1]`}
       >
         {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-white/10">
+        <div className="flex items-center justify-between p-6 border-b border-[#382c23]">
           <div>
-            <h2 className="text-xl font-bold font-['Inter'] flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-[#b08968]" /> Chef IA
+            <h2 className="text-xl font-bold font-['Inter'] flex items-center gap-2 text-[#faede1]">
+              <Sparkles className="w-5 h-5 text-[#f0a262]" /> Chef IA
             </h2>
-            <p className="text-sm text-[#dac1b8]">Tu asistente de cocina inteligente</p>
+            <p className="text-sm text-[#d8c7b8]">Tu asistente de cocina inteligente</p>
           </div>
           <div className="flex gap-2">
             <button
@@ -836,7 +836,7 @@ export default function CopilotChat({
                 setPendingRecipePrompt(null);
                 setHistory([INITIAL_ASSISTANT_MESSAGE]);
               }}
-              className="w-10 h-10 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center transition-colors text-gray-400 hover:text-white"
+              className="w-10 h-10 rounded-full bg-white/5 hover:bg-white/10 active:scale-95 flex items-center justify-center transition-colors text-[#d8c7b8] hover:text-white cursor-pointer"
               title="Limpiar chat"
               aria-label="Limpiar chat"
             >
@@ -851,7 +851,7 @@ export default function CopilotChat({
             </button>
             <button
               onClick={onClose}
-              className="w-10 h-10 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center transition-colors text-white"
+              className="w-10 h-10 rounded-full bg-white/5 hover:bg-white/10 active:scale-95 flex items-center justify-center transition-colors text-[#faede1] cursor-pointer"
               title="Cerrar Chef IA"
               aria-label="Cerrar Chef IA"
             >
@@ -863,11 +863,11 @@ export default function CopilotChat({
         </div>
 
         {/* Usage Badge / Limits */}
-        <div className="px-6 py-3 bg-white/5 border-b border-white/10 flex items-center justify-between gap-2 text-xs sm:text-sm">
-          <div className="flex items-center gap-2">
-            <span className="text-[#dac1b8]">Uso mensual: {usage.current}/{usage.max}</span>
+        <div className="px-6 py-3 bg-[#231d18]/75 border-b border-[#382c23] flex items-center justify-between gap-2 text-xs sm:text-sm">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-[#d8c7b8] tabular-nums">Uso mensual: {usage.current}/{usage.max}</span>
             {usage.isPro ? (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-[10px] font-black uppercase">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[10px] font-black uppercase">
                 <ShieldCheck className="w-3 h-3" />
                 Suscripción Activa
               </span>
@@ -875,23 +875,23 @@ export default function CopilotChat({
               <button
                 type="button"
                 onClick={() => setShowCheckoutModal(true)}
-                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#b08968]/25 hover:bg-[#b08968]/40 text-[#f0a262] border border-[#b08968]/40 text-[11px] font-bold transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#f0a262]/18 hover:bg-[#f0a262]/28 active:scale-[0.97] text-[#f0a262] border border-[#f0a262]/40 text-[11px] font-bold transition-all cursor-pointer"
               >
                 <Sparkles className="w-3 h-3" />
                 <span>Suscribirse ($1.000/mes)</span>
               </button>
             )}
           </div>
-          <div className="w-20 h-1.5 bg-[#261e1a] rounded-full overflow-hidden shrink-0">
+          <div className="w-20 h-1.5 bg-[#2d251f] rounded-full overflow-hidden shrink-0">
             <div
-              className="h-full bg-[#A0522D] rounded-full shadow-[0_0_8px_#A0522D] transition-all duration-500"
+              className="h-full bg-linear-to-r from-[#c88246] to-[#f0a262] rounded-full transition-all duration-500"
               style={{ width: `${Math.min(100, (usage.current / (usage.max || 10)) * 100)}%` }}
             ></div>
           </div>
         </div>
 
         {/* Chat History */}
-        <div className="flex-1 overflow-y-auto p-6 flex flex-col gap-6">
+        <div className="flex-1 overflow-y-auto p-6 flex flex-col gap-5">
           {history.map((msg, i) => {
             const isUser = msg.role === 'user';
             const isErrorBubble = !isUser && Boolean(msg.content?.esError);
@@ -899,12 +899,12 @@ export default function CopilotChat({
             return (
               <div key={i} className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
                 <div
-                  className={`max-w-[95%] rounded-[16px] p-4 ${
+                  className={`max-w-[95%] p-4 ${
                     isUser
-                      ? 'bg-[#261e1a] text-[#efdfd9] rounded-br-sm'
+                      ? 'bg-[#7a461b] text-[#fff8f2] border border-[#965825]/50 rounded-2xl rounded-br-md shadow-sm'
                       : isErrorBubble
-                      ? 'bg-[#2a1b14]/85 border-l-2 border-[#f0a262] text-[#efdfd9] rounded-tl-sm shadow-md'
-                      : 'bg-[#19120f]/60 border-l-2 border-[#A0522D] text-[#efdfd9] rounded-tl-sm shadow-md'
+                      ? 'bg-[#2d1e17] border border-[#f0a262]/40 text-[#faede1] rounded-2xl rounded-tl-md shadow-sm'
+                      : 'bg-[#251e19] border border-[#3d3027] text-[#faede1] rounded-2xl rounded-tl-md shadow-sm'
                   }`}
                 >
                   {isUser ? (
@@ -922,10 +922,10 @@ export default function CopilotChat({
           {/* Typing Indicator */}
           {loading && (
             <div className="flex justify-start">
-              <div className="bg-[#19120f]/60 border-l-2 border-[#A0522D] rounded-[16px] rounded-tl-sm p-4 flex gap-1.5 items-center">
-                <span className="w-2 h-2 bg-[#dac1b8] rounded-full animate-bounce"></span>
-                <span className="w-2 h-2 bg-[#dac1b8] rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></span>
-                <span className="w-2 h-2 bg-[#dac1b8] rounded-full animate-bounce" style={{ animationDelay: '0.4s' }}></span>
+              <div className="bg-[#251e19] border border-[#3d3027] rounded-2xl rounded-tl-md p-4 flex gap-1.5 items-center shadow-sm">
+                <span className="w-2 h-2 bg-[#d8c7b8] rounded-full animate-bounce"></span>
+                <span className="w-2 h-2 bg-[#d8c7b8] rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></span>
+                <span className="w-2 h-2 bg-[#d8c7b8] rounded-full animate-bounce" style={{ animationDelay: '0.4s' }}></span>
               </div>
             </div>
           )}
@@ -934,7 +934,7 @@ export default function CopilotChat({
 
         {/* Upgrade Prompt */}
         {usage.current >= usage.max && (
-          <div className="px-6 py-2.5 text-center text-xs text-red-200 bg-red-900/30 font-bold border-y border-red-500/30 flex items-center justify-center gap-2">
+          <div className="px-6 py-2.5 text-center text-xs text-red-200 bg-red-950/50 font-bold border-y border-red-500/30 flex items-center justify-center gap-2">
             <span>Límite mensual de {usage.max} consultas alcanzado.</span>
             {!usage.isPro && (
               <button
@@ -949,18 +949,26 @@ export default function CopilotChat({
         )}
 
         {/* Input Area */}
-        <div className="p-6 border-t border-white/10 bg-[#140d0a]/80 backdrop-blur-md relative">
+        <div className="p-6 border-t border-[#382c23] bg-[#171310]/90 backdrop-blur-md relative">
           {/* Auth Guard Overlay */}
           {!session && (
-            <div className="absolute inset-0 bg-[#140d0a]/90 backdrop-blur-md z-10 flex flex-col items-center justify-center p-6 text-center">
-              <p className="text-white font-bold mb-3">Solo para usuarios registrados</p>
+            <div className="absolute inset-0 bg-[#171310]/92 backdrop-blur-md z-10 flex flex-col items-center justify-center p-6 text-center">
+              <p className="text-[#faede1] font-bold mb-3">Solo para usuarios registrados</p>
               <div className="flex gap-3">
-                <a
-                  href="/auth/login"
-                  className="px-4 py-2 bg-white/10 hover:bg-white/20 text-white rounded-lg text-sm font-semibold transition-colors"
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (typeof window !== 'undefined' && typeof window.abrirLoginNavbar === 'function') {
+                      onClose?.();
+                      window.abrirLoginNavbar();
+                    } else {
+                      window.location.href = '/auth/login?redirect=/calculadora';
+                    }
+                  }}
+                  className="px-4 py-2 bg-[#f0a262] hover:bg-[#ffb87a] text-[#171310] rounded-xl text-sm font-bold transition-colors active:scale-[0.97] cursor-pointer"
                 >
                   Iniciar Sesión
-                </a>
+                </button>
               </div>
             </div>
           )}
@@ -974,14 +982,14 @@ export default function CopilotChat({
               onKeyDown={(e) => e.key === 'Enter' && handleSend()}
               disabled={!session || loading || usage.current >= usage.max}
               placeholder="Pregúntame qué cocinar..."
-              className="w-full bg-[#261e1a] border border-[#54433c] focus:border-[#A0522D] text-white rounded-2xl pl-5 pr-14 py-4 outline-none transition-all placeholder-[#a28c84] shadow-inner disabled:opacity-50"
+              className="w-full bg-[#231d18] border border-[#3d3027] focus:border-[#f0a262] text-[#faede1] rounded-2xl pl-5 pr-14 py-4 outline-none transition-colors placeholder-[#b39f8f] shadow-inner disabled:opacity-50"
             />
             <button
               onClick={() => handleSend()}
               disabled={!session || loading || usage.current >= usage.max || !message.trim()}
               title="Enviar mensaje"
               aria-label="Enviar mensaje al Chef IA"
-              className="absolute right-2 w-10 h-10 bg-[#A0522D] hover:bg-[#944925] disabled:bg-[#54433c] disabled:opacity-50 text-white rounded-xl flex items-center justify-center transition-all shadow-[0_0_15px_rgba(160,82,45,0.4)] disabled:shadow-none"
+              className="absolute right-2 w-10 h-10 bg-[#f0a262] hover:bg-[#ffb87a] disabled:bg-[#3d3027] disabled:text-[#8c7a6e] disabled:opacity-60 text-[#171310] rounded-xl flex items-center justify-center transition-all active:scale-95 cursor-pointer shadow-sm"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
@@ -995,6 +1003,7 @@ export default function CopilotChat({
         isOpen={showCheckoutModal}
         onClose={() => setShowCheckoutModal(false)}
         planId="ai_pro"
+        lockPlan={true}
       />
     </>
   );

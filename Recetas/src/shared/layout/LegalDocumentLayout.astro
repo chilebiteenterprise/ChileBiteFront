@@ -1,0 +1,305 @@
+---
+import "@/styles/global.css";
+import Footer from "@/shared/layout/Footer";
+import Navbar from "@/shared/layout/Navbar";
+import NavbarFallback from "@/shared/layout/NavbarFallback.astro";
+import BaseHead from "@/shared/layout/BaseHead.astro";
+import { ManageCookiesTriggerButton } from "@/shared/ui/LegalPolicyControls";
+
+export interface LegalSectionItem {
+  id: string;
+  label: string;
+}
+
+interface Props {
+  title: string;
+  metaTitle: string;
+  description: string;
+  lead: string;
+  effectiveDate?: string;
+  activeDoc: "privacidad" | "terminos";
+  sections: LegalSectionItem[];
+}
+
+const {
+  title,
+  metaTitle,
+  description,
+  lead,
+  effectiveDate = "26 de diciembre de 2026",
+  activeDoc,
+  sections,
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang="es" class="scroll-smooth">
+  <head>
+    <BaseHead title={metaTitle} description={description} />
+    <style is:global>
+      .legal-toc-link[data-active="true"] {
+        background-color: var(--brand-subtle);
+        color: var(--brand-primary);
+        font-weight: 700;
+      }
+      html.dark .legal-toc-link[data-active="true"] {
+        color: #f0a262;
+      }
+      .legal-toc-link[data-active="true"] .legal-toc-dot {
+        background-color: var(--brand-primary);
+        opacity: 1;
+        transform: scale(1);
+      }
+      html.dark .legal-toc-link[data-active="true"] .legal-toc-dot {
+        background-color: #f0a262;
+      }
+      .legal-prose section {
+        scroll-margin-top: 9.5rem;
+      }
+      .legal-prose section + section {
+        margin-top: 3rem;
+        padding-top: 2.75rem;
+        border-top: 1px solid var(--border-subtle);
+      }
+      .legal-prose h2 {
+        font-size: 1.375rem;
+        line-height: 1.3;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        color: var(--text-main);
+        margin-bottom: 1rem;
+      }
+      .legal-prose h3 {
+        font-size: 1.05rem;
+        line-height: 1.4;
+        font-weight: 700;
+        color: var(--text-main);
+        margin-top: 1.5rem;
+        margin-bottom: 0.5rem;
+      }
+      .legal-prose p {
+        color: var(--text-muted);
+        font-size: 0.975rem;
+        line-height: 1.75;
+        text-align: left;
+      }
+      .legal-prose p + p {
+        margin-top: 0.95rem;
+      }
+      .legal-prose ul {
+        margin-top: 0.9rem;
+        padding-left: 1.25rem;
+        list-style-type: disc;
+        display: flex;
+        flex-direction: column;
+        gap: 0.65rem;
+        color: var(--text-muted);
+        font-size: 0.95rem;
+        line-height: 1.7;
+      }
+      .legal-prose strong {
+        color: var(--text-main);
+        font-weight: 700;
+      }
+      .legal-prose a {
+        color: var(--brand-primary);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        font-weight: 600;
+      }
+      html.dark .legal-prose a {
+        color: #f0a262;
+      }
+      .legal-prose a:hover {
+        opacity: 0.8;
+      }
+    </style>
+  </head>
+
+  <body class="bg-bg-page text-text-main min-h-screen flex flex-col antialiased transition-colors duration-200">
+    <Navbar client:only="react">
+      <div slot="fallback">
+        <NavbarFallback />
+      </div>
+    </Navbar>
+
+    <!-- Sub-barra fija de Políticas (estilo YouTube / Google Policies) -->
+    <div class="sticky top-20 z-30 bg-bg-page/92 backdrop-blur-md border-b border-border-subtle">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-4">
+        <nav aria-label="Documentos legales de ChileBite" class="flex items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar">
+          <a
+            href="/privacidad"
+            aria-current={activeDoc === "privacidad" ? "page" : undefined}
+            class={`relative px-2.5 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm font-bold whitespace-nowrap rounded-xl transition-colors ${
+              activeDoc === "privacidad"
+                ? "text-brand-primary dark:text-[#f0a262] bg-brand-subtle"
+                : "text-text-muted hover:text-text-main hover:bg-surface-muted"
+            }`}
+          >
+            <span class="sm:hidden">Privacidad</span>
+            <span class="hidden sm:inline">Política de Privacidad</span>
+          </a>
+          <a
+            href="/terminos"
+            aria-current={activeDoc === "terminos" ? "page" : undefined}
+            class={`relative px-2.5 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm font-bold whitespace-nowrap rounded-xl transition-colors ${
+              activeDoc === "terminos"
+                ? "text-brand-primary dark:text-[#f0a262] bg-brand-subtle"
+                : "text-text-muted hover:text-text-main hover:bg-surface-muted"
+            }`}
+          >
+            <span class="sm:hidden">Términos</span>
+            <span class="hidden sm:inline">Términos de Uso</span>
+          </a>
+          <a
+            href="/privacidad#cookies"
+            class="px-3 py-2 text-xs sm:text-sm font-semibold whitespace-nowrap rounded-xl text-text-muted hover:text-text-main hover:bg-surface-muted transition-colors hidden md:inline-flex"
+          >
+            Tabla de Cookies
+          </a>
+        </nav>
+
+        <ManageCookiesTriggerButton client:load />
+      </div>
+    </div>
+
+    <main class="flex-grow pt-20 pb-24">
+      <!-- Encabezado Editorial limpio (sin kicker/eyebrow superior) -->
+      <header class="border-b border-border-subtle bg-surface-card/45">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
+          <h1 class="text-3xl sm:text-4xl lg:text-[2.75rem] font-black tracking-tight text-text-main leading-tight max-w-3xl">
+            {title}
+          </h1>
+          <p class="mt-3 text-base sm:text-lg text-text-muted leading-relaxed max-w-[68ch]">
+            {lead}
+          </p>
+          <div class="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-semibold text-text-subtle">
+            <span>Vigente desde el {effectiveDate}</span>
+            <span aria-hidden="true">·</span>
+            <span>Jurisdicción: República de Chile (Ley N° 19.628)</span>
+            <span aria-hidden="true">·</span>
+            <a
+              href="mailto:contacto@chilebite.cl"
+              class="text-brand-primary dark:text-[#f0a262] underline underline-offset-2 hover:opacity-80"
+            >
+              contacto@chilebite.cl
+            </a>
+          </div>
+        </div>
+      </header>
+
+      <!-- Índice horizontal rápido en móvil / tablet -->
+      <div class="lg:hidden border-b border-border-subtle bg-bg-page">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 overflow-x-auto no-scrollbar">
+          <nav aria-label="Saltar a sección" class="flex items-center gap-2">
+            {sections.map((sec) => (
+              <a
+                href={`#${sec.id}`}
+                class="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold bg-surface-card border border-border-subtle text-text-muted hover:text-text-main hover:border-border-strong transition-colors"
+              >
+                {sec.label}
+              </a>
+            ))}
+          </nav>
+        </div>
+      </div>
+
+      <!-- Cuerpo de lectura en 2 columnas -->
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-12">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 xl:gap-14 items-start">
+          <!-- Columna Izquierda: Índice plano sticky (Desktop) -->
+          <aside class="hidden lg:block lg:col-span-4 xl:col-span-3 sticky top-40">
+            <p class="text-xs font-bold uppercase tracking-wider text-text-subtle px-3 mb-3">
+              En este documento
+            </p>
+            <nav aria-label="Índice del documento" class="space-y-1">
+              {sections.map((sec, idx) => (
+                <a
+                  href={`#${sec.id}`}
+                  data-toc-id={sec.id}
+                  data-active={idx === 0 ? "true" : "false"}
+                  class="legal-toc-link flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-text-muted hover:text-text-main hover:bg-surface-muted/70 transition-colors"
+                >
+                  <span
+                    class="legal-toc-dot w-1.5 h-1.5 rounded-full bg-border-strong opacity-60 shrink-0 transition-transform"
+                    aria-hidden="true"
+                  />
+                  <span class="leading-snug">{sec.label}</span>
+                </a>
+              ))}
+            </nav>
+
+            <div class="mt-8 p-4 rounded-2xl border border-border-subtle bg-surface-card space-y-2.5">
+              <p class="text-xs font-bold text-text-main">
+                ¿Necesitas gestionar tu cuenta?
+              </p>
+              <p class="text-xs text-text-muted leading-relaxed">
+                Puedes ajustar tu privacidad, cookies y ubicación desde tu perfil o escribirnos directamente.
+              </p>
+              <div class="flex flex-col gap-1.5 pt-1 text-xs font-semibold">
+                <a
+                  href="/profile/settings"
+                  class="text-brand-primary dark:text-[#f0a262] hover:underline underline-offset-2"
+                >
+                  Ir a Ajustes de Privacidad →
+                </a>
+                <a
+                  href="mailto:contacto@chilebite.cl"
+                  class="text-text-muted hover:text-text-main transition-colors"
+                >
+                  contacto@chilebite.cl
+                </a>
+              </div>
+            </div>
+          </aside>
+
+          <!-- Columna Derecha: Prosa editorial 70ch -->
+          <article class="lg:col-span-8 xl:col-span-9 min-w-0">
+            <div class="legal-prose max-w-[70ch]">
+              <slot />
+            </div>
+          </article>
+        </div>
+      </div>
+    </main>
+
+    <Footer client:load />
+
+    <script is:inline>
+      (() => {
+        const initScrollSpy = () => {
+          const sections = Array.from(document.querySelectorAll(".legal-prose section[id]"));
+          const links = Array.from(document.querySelectorAll(".legal-toc-link[data-toc-id]"));
+          if (!sections.length || !links.length) return;
+
+          const setActive = (id) => {
+            links.forEach((link) => {
+              link.setAttribute("data-active", link.getAttribute("data-toc-id") === id ? "true" : "false");
+            });
+          };
+
+          if ("IntersectionObserver" in window) {
+            const observer = new IntersectionObserver(
+              (entries) => {
+                const visible = entries
+                  .filter((e) => e.isIntersecting)
+                  .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+                if (visible.length > 0) {
+                  setActive(visible[0].target.id);
+                }
+              },
+              { rootMargin: "-140px 0px -60% 0px", threshold: 0 }
+            );
+            sections.forEach((sec) => observer.observe(sec));
+          }
+        };
+
+        if (document.readyState === "loading") {
+          document.addEventListener("DOMContentLoaded", initScrollSpy);
+        } else {
+          initScrollSpy();
+        }
+      })();
+    </script>
+  </body>
+</html>

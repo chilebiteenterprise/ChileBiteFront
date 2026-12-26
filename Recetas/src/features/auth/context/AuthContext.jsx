@@ -2,9 +2,13 @@ import React, { createContext, useContext, useState, useEffect } from "react";
 import { supabase } from '@/lib/supabaseClient';
 import { getProfile } from '@/lib/profileService';
 import { isPlaceholderAvatar } from '@/shared/ui/BlobatarAvatar';
+import {
+  setNavUserHint as persistNavUserHint,
+  clearNavUserHint as removeNavUserHint,
+  clearSubTierCookie,
+} from '@/lib/cookies';
 
 const AuthContext = createContext();
-const NAV_USER_HINT_KEY = 'chilebite_nav_hint';
 
 function writeNavUserHint(profileData, currentUserObj) {
   if (typeof window === 'undefined') return;
@@ -20,7 +24,7 @@ function writeNavUserHint(profileData, currentUserObj) {
       currentUserObj?.user_metadata?.user_name ||
       currentUserObj?.user_metadata?.full_name ||
       'Usuario';
-    window.localStorage.setItem(NAV_USER_HINT_KEY, JSON.stringify({ avatarUrl, displayName }));
+    persistNavUserHint({ avatarUrl, displayName });
   } catch {
     // ignorar errores de almacenamiento en modo privado
   }
@@ -29,7 +33,8 @@ function writeNavUserHint(profileData, currentUserObj) {
 function clearNavUserHint() {
   if (typeof window === 'undefined') return;
   try {
-    window.localStorage.removeItem(NAV_USER_HINT_KEY);
+    removeNavUserHint();
+    clearSubTierCookie();
   } catch {
     // ignorar
   }

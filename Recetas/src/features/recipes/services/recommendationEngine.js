@@ -11,6 +11,8 @@
  * 5. Preparado para migración a SQL/pgvector si el catálogo crece a >50k registros.
  */
 
+import { getStoredConsent } from '@/lib/cookies';
+
 // Pesos del perfil de afinidad
 const WEIGHTS = {
     AFFINITY_CATEGORY: 0.40,   // Tipo de plato (postre, fondo, entrada, etc.)
@@ -50,6 +52,7 @@ export const getLocalViewHistory = () => {
  */
 export const trackRecipeView = (recipeId) => {
     if (typeof window === 'undefined' || !recipeId) return;
+    if (getStoredConsent()?.analytics === false) return;
     try {
         const views = getLocalViewHistory().filter(id => String(id) !== String(recipeId));
         views.unshift(String(recipeId));
@@ -79,6 +82,7 @@ export const getLocalDwellTimes = () => {
  */
 export const trackRecipeDwellTime = (recipeId, seconds) => {
     if (typeof window === 'undefined' || !recipeId || !seconds || seconds < 3) return;
+    if (getStoredConsent()?.analytics === false) return;
     try {
         const dwellMap = getLocalDwellTimes();
         const currentSecs = dwellMap[String(recipeId)] || 0;

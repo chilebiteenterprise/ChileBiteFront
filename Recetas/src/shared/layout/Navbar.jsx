@@ -6,18 +6,12 @@ import { AuthProvider, useAuth } from '@/features/auth/context/AuthContext';
 import { Toast, toast, Alert } from "@heroui/react";
 import BlobatarAvatar from "@/shared/ui/BlobatarAvatar";
 import { initSessionTracking } from "@/lib/analyticsClient";
+import { getNavUserHint } from "@/lib/cookies";
 import { getIsDarkTheme, subscribeToThemeChange, toggleThemeWithTransition } from "@/shared/utils/themeTransition";
 
 function readNavUserHint() {
   if (typeof window === "undefined") return null;
-  try {
-    const raw = window.localStorage.getItem("chilebite_nav_hint");
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === "object" ? parsed : null;
-  } catch {
-    return null;
-  }
+  return getNavUserHint();
 }
 
 function NavbarContent() {

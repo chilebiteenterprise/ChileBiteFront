@@ -1,3 +1,5 @@
+import { getStoredConsent, getOrRefreshAnalyticsSidCookie } from './cookies.js';
+
 const SESSION_ID_KEY = 'cb_analytics_session_id';
 const SESSION_STARTED_KEY = 'cb_analytics_session_started';
 const DEDUPE_PREFIX = 'cb_analytics_dedupe:';
@@ -19,9 +21,24 @@ function generateSessionId() {
   return `cb-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
+function isAnalyticsAllowed() {
+  const stored = getStoredConsent();
+  if (stored && stored.analytics === false) return false;
+  return true;
+}
+
 export function getAnalyticsSessionId() {
-  if (typeof window === 'undefined') return '';
+  if (typeof window === 'undefined' || !isAnalyticsAllowed()) return '';
   try {
+    const cookieSid = getOrRefreshAnalyticsSidCookie(generateSessionId);
+    if (cookieSid === null) return '';
+    if (cookieSid && cookieSid !== 'undecided') {
+      try {
+        window.sessionStorage.setItem(SESSION_ID_KEY, cookieSid);
+      } catch {}
+      return cookieSid;
+    }
+
     let existing = window.sessionStorage.getItem(SESSION_ID_KEY);
     if (!existing) {
       existing = generateSessionId();
@@ -181,7 +198,7 @@ export async function trackAnalyticsEvent({
   token = null,
   immediate = false,
 } = {}) {
-  if (typeof window === 'undefined' || !eventType) return false;
+  if (typeof window === 'undefined' || !eventType || !isAnalyticsAllowed()) return false;
 
   const resolvedPath = pagePath || window.location.pathname || '/';
   if (resolvedPath.startsWith('/admin')) return false;
@@ -225,7 +242,7 @@ export async function trackAnalyticsEvent({
  * Registra `session_start` una sola vez por sesión de navegador (excluye `/admin`).
  */
 export function initSessionTracking() {
-  if (typeof window === 'undefined') return;
+  if (typeof window === 'undefined' || !isAnalyticsAllowed()) return;
   try {
     if (window.location.pathname.startsWith('/admin')) {
       if (readQueueFromStorage().length > 0) {

@@ -1,21 +1,8 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { getEffectiveConsent, getSubTierCookie } from '@/lib/cookies';
 
 /**
  * Componente Google AdSense para ChileBite.
- *
- * ──────────────────────────────────────────────
- *  SETUP (una sola vez):
- *  1. Ve a https://adsense.google.com y crea tu cuenta
- *  2. Añade chilebite.vercel.app como sitio
- *  3. Google te dará un "Publisher ID" con formato: ca-pub-XXXXXXXXXXXXXXXX
- *  4. Reemplaza REEMPLAZA_CON_TU_ID en src/pages/index.astro (script global)
- *  5. Una vez aprobado, crea bloques de anuncio y usa su "data-ad-slot" aquí
- * ──────────────────────────────────────────────
- *
- * Props:
- *   slot       string  - El data-ad-slot de tu bloque (desde adsense.google.com)
- *   format     string  - 'auto' | 'rectangle' | 'horizontal' | 'vertical'
- *   className  string  - clases Tailwind adicionales para el contenedor
  *
  *  Publisher ID activo: ca-pub-8451477510853664
  */
@@ -23,13 +10,53 @@ export default function AdSenseBanner({
   slot = 'REEMPLAZA_CON_TU_SLOT',
   format = 'auto',
   className = '',
+  hideForAiSubscribers = false,
 }) {
   const adRef = useRef(null);
   const pushed = useRef(false);
+  const [hiddenBySub, setHiddenBySub] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    // Sincronizar modo de personalización de anuncios según cb_consent
+    const syncAdPersonalization = (prefs) => {
+      try {
+        window.adsbygoogle = window.adsbygoogle || [];
+        window.adsbygoogle.requestNonPersonalizedAds = prefs?.marketing ? 0 : 1;
+      } catch {}
+    };
+    syncAdPersonalization(getEffectiveConsent());
+
+    const handleConsentUpdate = (e) => {
+      syncAdPersonalization(e?.detail || getEffectiveConsent());
+    };
+    window.addEventListener('chilebite:consent-updated', handleConsentUpdate);
+
+    if (!hideForAiSubscribers) {
+      return () => {
+        window.removeEventListener('chilebite:consent-updated', handleConsentUpdate);
+      };
+    }
+
+    const subTier = getSubTierCookie();
+    if (window.__chilebiteAiSubActive || subTier === 'ai' || subTier === 'both') {
+      setHiddenBySub(true);
+    }
+
+    const handleSubStatus = (e) => {
+      setHiddenBySub(Boolean(e?.detail?.active));
+    };
+    window.addEventListener('chilebite:ai-sub-status', handleSubStatus);
+    return () => {
+      window.removeEventListener('chilebite:consent-updated', handleConsentUpdate);
+      window.removeEventListener('chilebite:ai-sub-status', handleSubStatus);
+    };
+  }, [hideForAiSubscribers]);
 
   useEffect(() => {
     // Solo ejecutar una vez y solo cuando AdSense esté cargado
-    if (pushed.current) return;
+    if (pushed.current || hiddenBySub) return;
     try {
       if (typeof window !== 'undefined' && window.adsbygoogle) {
         (window.adsbygoogle = window.adsbygoogle || []).push({});
@@ -38,7 +65,9 @@ export default function AdSenseBanner({
     } catch (e) {
       // AdSense aún no está cargado o bloqueado por AdBlocker
     }
-  }, []);
+  }, [hiddenBySub]);
+
+  if (hiddenBySub) return null;
 
   // No renderizar en modo desarrollo para no generar impresiones inválidas
   if (import.meta.env.DEV) {

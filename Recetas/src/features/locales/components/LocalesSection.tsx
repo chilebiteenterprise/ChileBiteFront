@@ -7,13 +7,30 @@ import { LocalesMapPreview } from './LocalesMapPreview';
 import { ManageUserLocaleModal } from './ManageUserLocaleModal';
 import { WebpayCheckoutModal } from '@/features/payments/components/WebpayCheckoutModal';
 import { AuthProvider, useAuth } from '@/features/auth/context/AuthContext';
-import { getSavedUserLocationSession, saveUserLocationSession } from '../utils/geo';
+import {
+  getSavedUserLocationSession,
+  saveUserLocationSession,
+  REGION_CENTERS,
+} from '../utils/geo';
+import { getMpRegionCookie, setMpRegionCookie } from '@/lib/cookies';
 import type { Locale } from '../data/locales';
 
 const LocalesSectionContent: React.FC = () => {
   const { session } = useAuth();
   const [selectedCategory, setSelectedCategory] = useState("Todos");
-  const [selectedRegion, setSelectedRegion] = useState("Todas");
+  const [selectedRegion, setSelectedRegionState] = useState("Todas");
+
+  const setSelectedRegion = (region: string) => {
+    setSelectedRegionState(region);
+    setMpRegionCookie(region);
+  };
+
+  useEffect(() => {
+    const savedRegion = getMpRegionCookie();
+    if (savedRegion && Object.prototype.hasOwnProperty.call(REGION_CENTERS, savedRegion)) {
+      setSelectedRegionState(savedRegion);
+    }
+  }, []);
   const [searchQuery, setSearchQuery] = useState(() => {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);

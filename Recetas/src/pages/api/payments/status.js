@@ -3,6 +3,13 @@ import {
   CHILEBITE_PLANS,
   verifySubscriptionRecord,
 } from '@/lib/webpayService';
+import {
+  COOKIE_NAMES,
+  COOKIE_MAX_AGE,
+  buildSetCookieHeader,
+  computeSubTier,
+  getEffectiveConsent,
+} from '@/lib/cookies';
 
 export const prerender = false;
 
@@ -57,6 +64,23 @@ export const GET = async ({ request }) => {
     const aiActive = verifySubscriptionRecord(user.id, aiRecord);
     const localeActive = verifySubscriptionRecord(user.id, localeRecord);
 
+    const headers = { 'Content-Type': 'application/json' };
+    const consent = getEffectiveConsent(request.headers.get('cookie') || '');
+    if (consent.functional) {
+      const tier = computeSubTier({ aiActive, localeActive });
+      const isHttps = (() => {
+        try {
+          return new URL(request.url).protocol === 'https:';
+        } catch {
+          return false;
+        }
+      })();
+      headers['Set-Cookie'] = buildSetCookieHeader(COOKIE_NAMES.SUB_TIER, tier, {
+        maxAge: COOKIE_MAX_AGE.SUB_TIER,
+        secure: isHttps,
+      });
+    }
+
     return new Response(
       JSON.stringify({
         ai_pro: {
@@ -70,7 +94,7 @@ export const GET = async ({ request }) => {
         userLocale: user.user_metadata?.chilebite_user_locale || null,
         plans: CHILEBITE_PLANS,
       }),
-      { status: 200, headers: { 'Content-Type': 'application/json' } }
+      { status: 200, headers }
     );
   } catch (err) {
     console.error('[Payment Status Error]:', err);

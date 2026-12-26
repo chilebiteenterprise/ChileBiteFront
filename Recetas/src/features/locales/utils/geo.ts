@@ -80,12 +80,21 @@ export function getWazeUrl(lat: number, lng: number): string {
   return `https://waze.com/ul?ll=${lat},${lng}&navigate=yes`;
 }
 
+import {
+  readGeoPrefCookie,
+  writeGeoPrefCookie,
+  getStoredConsent,
+  saveConsentPreferences,
+} from '@/lib/cookies';
+
 /**
  * Verifica si el usuario tiene activado el permiso de guardar y usar su ubicación
  */
 export function isLocationSavingEnabled(): boolean {
   try {
     if (typeof window !== 'undefined') {
+      const cookiePref = readGeoPrefCookie();
+      if (cookiePref?.enabled) return true;
       return localStorage.getItem('chilebite_geo_consent') === 'accepted';
     }
   } catch {}
@@ -93,15 +102,16 @@ export function isLocationSavingEnabled(): boolean {
 }
 
 /**
- * Guarda la ubicación del usuario en almacenamiento local y de sesión si el consentimiento está activo
+ * Guarda la ubicación del usuario en almacenamiento local, cookie `cb_geo_pref` y sesión si el consentimiento está activo
  */
 export function saveUserLocationSession(coords: Coordinates): void {
   try {
     if (typeof window !== 'undefined') {
       const serialized = JSON.stringify(coords);
       sessionStorage.setItem('chilebite_user_coords', serialized);
-      if (localStorage.getItem('chilebite_geo_consent') === 'accepted') {
+      if (isLocationSavingEnabled()) {
         localStorage.setItem('chilebite_user_coords', serialized);
+        writeGeoPrefCookie(true, coords);
       }
       window.dispatchEvent(new CustomEvent('chilebite:location-changed', { detail: coords }));
     }
@@ -117,17 +127,34 @@ export function setLocationSavingPreference(enabled: boolean, coords?: Coordinat
     if (enabled) {
       localStorage.setItem('chilebite_geo_consent', 'accepted');
       localStorage.setItem('chilebite_save_location', 'true');
+      const resolvedCoords = coords || getSavedUserLocationSession();
       if (coords) {
         const serialized = JSON.stringify(coords);
         localStorage.setItem('chilebite_user_coords', serialized);
         sessionStorage.setItem('chilebite_user_coords', serialized);
       }
-      window.dispatchEvent(new CustomEvent('chilebite:location-changed', { detail: coords || getSavedUserLocationSession() }));
+      writeGeoPrefCookie(true, resolvedCoords);
+      const storedConsent = getStoredConsent();
+      if (storedConsent && !storedConsent.geolocation) {
+        saveConsentPreferences(
+          { ...storedConsent, geolocation: true },
+          { syncGeoStorage: false }
+        );
+      }
+      window.dispatchEvent(new CustomEvent('chilebite:location-changed', { detail: resolvedCoords }));
     } else {
       localStorage.setItem('chilebite_geo_consent', 'declined');
       localStorage.setItem('chilebite_save_location', 'false');
       localStorage.removeItem('chilebite_user_coords');
       sessionStorage.removeItem('chilebite_user_coords');
+      writeGeoPrefCookie(false);
+      const storedConsent = getStoredConsent();
+      if (storedConsent && storedConsent.geolocation) {
+        saveConsentPreferences(
+          { ...storedConsent, geolocation: false },
+          { syncGeoStorage: false }
+        );
+      }
       window.dispatchEvent(new CustomEvent('chilebite:location-changed', { detail: null }));
     }
   } catch {}
@@ -143,10 +170,15 @@ export function getSavedUserLocationSession(): Coordinates | null {
         return null;
       }
       const raw = localStorage.getItem('chilebite_user_coords') || sessionStorage.getItem('chilebite_user_coords');
-      if (!raw) return null;
-      const parsed = JSON.parse(raw);
-      if (typeof parsed?.lat === 'number' && typeof parsed?.lng === 'number') {
-        return parsed;
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (typeof parsed?.lat === 'number' && typeof parsed?.lng === 'number') {
+          return parsed;
+        }
+      }
+      const cookiePref = readGeoPrefCookie();
+      if (cookiePref?.enabled && cookiePref.coords) {
+        return cookiePref.coords;
       }
     }
   } catch {}

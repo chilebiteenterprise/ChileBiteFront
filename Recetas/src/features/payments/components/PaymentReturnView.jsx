@@ -93,19 +93,21 @@ function PaymentReturnContent({ tokenWs, tbkToken, planHint }) {
       maximumFractionDigits: 0,
     }).format(Number(val) || 0);
 
+  const isAiPlan = (receipt?.plan?.id || planHint) === 'ai_pro';
+
   return (
     <div className="max-w-xl mx-auto px-4 py-16">
-      <div className="rounded-3xl bg-zinc-950 border border-zinc-800 text-white shadow-2xl overflow-hidden">
+      <div className="rounded-3xl bg-[#1a1512] border border-[#382c23] text-[#faede1] shadow-[0_24px_60px_rgba(0,0,0,0.45)] overflow-hidden">
         {/* Top Banner */}
-        <div className="px-6 py-4 bg-zinc-900/70 border-b border-zinc-800 flex items-center justify-between">
+        <div className="px-6 py-4 bg-[#231d18]/90 border-b border-[#382c23] flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <ShieldCheck className="w-5 h-5 text-emerald-400" />
-            <span className="text-xs font-bold uppercase tracking-wider text-zinc-300">
-              Comprobante Oficial · Transbank Webpay 3G
+            <ShieldCheck className="w-5 h-5 text-[#f0a262]" />
+            <span className="text-xs font-bold uppercase tracking-wider text-[#d8c7b8]">
+              Comprobante Oficial · Transbank Webpay
             </span>
           </div>
-          <span className="text-[11px] font-mono text-zinc-400">
-            webpay3gint
+          <span className="text-[11px] font-medium text-[#b39f8f]">
+            Sandbox
           </span>
         </div>
 
@@ -146,47 +148,47 @@ function PaymentReturnContent({ tokenWs, tbkToken, planHint }) {
             </div>
 
             {/* Detalle del Comprobante Exigido por Transbank */}
-            <div className="rounded-2xl bg-zinc-900/90 border border-zinc-800 p-5 space-y-3 text-xs">
-              <div className="flex items-center gap-2 text-zinc-300 font-bold pb-2 border-b border-zinc-800">
-                <Receipt className="w-4 h-4 text-emerald-400" />
+            <div className="rounded-2xl bg-[#231d18]/90 border border-[#382c23] p-5 space-y-3 text-xs">
+              <div className="flex items-center gap-2 text-[#d8c7b8] font-bold pb-2 border-b border-[#382c23]">
+                <Receipt className="w-4 h-4 text-[#f0a262]" />
                 <span>Detalle de la Transacción Webpay Plus</span>
               </div>
 
-              <div className="grid grid-cols-2 gap-y-2.5 text-zinc-300">
-                <span className="text-zinc-400">Plan contratado:</span>
+              <div className="grid grid-cols-2 gap-y-2.5 text-[#d8c7b8]">
+                <span className="text-[#b39f8f]">Plan contratado:</span>
                 <span className="font-bold text-right text-white">
                   {receipt.plan?.name}
                 </span>
 
-                <span className="text-zinc-400">Monto pagado:</span>
-                <span className="font-black text-right text-emerald-400 text-sm">
+                <span className="text-[#b39f8f]">Monto pagado:</span>
+                <span className="font-black text-right text-emerald-400 text-sm tabular-nums">
                   {formatCLP(receipt.amount)} CLP
                 </span>
 
-                <span className="text-zinc-400">Orden de Compra:</span>
-                <span className="font-mono text-right text-zinc-200">
+                <span className="text-[#b39f8f]">Orden de Compra:</span>
+                <span className="font-mono text-right text-[#faede1] tabular-nums">
                   {receipt.buyOrder}
                 </span>
 
-                <span className="text-zinc-400">Código Autorización:</span>
-                <span className="font-mono font-bold text-right text-amber-300">
+                <span className="text-[#b39f8f]">Código Autorización:</span>
+                <span className="font-mono font-bold text-right text-[#f0a262] tabular-nums">
                   {receipt.authorizationCode}
                 </span>
 
-                <span className="text-zinc-400">Tarjeta (últimos 4 dígitos):</span>
-                <span className="font-mono text-right text-zinc-200 flex items-center justify-end gap-1">
-                  <CreditCard className="w-3.5 h-3.5 text-zinc-400" />
+                <span className="text-[#b39f8f]">Tarjeta (últimos 4 dígitos):</span>
+                <span className="font-mono text-right text-[#faede1] tabular-nums flex items-center justify-end gap-1">
+                  <CreditCard className="w-3.5 h-3.5 text-[#b39f8f]" />
                   **** **** **** {receipt.cardNumber}
                 </span>
 
-                <span className="text-zinc-400">Tipo de Pago:</span>
-                <span className="text-right text-zinc-200">
+                <span className="text-[#b39f8f]">Tipo de Pago:</span>
+                <span className="text-right text-[#faede1]">
                   {PAYMENT_TYPE_LABELS[receipt.paymentTypeCode] ||
                     receipt.paymentTypeCode ||
                     'Webpay'}
                 </span>
 
-                <span className="text-zinc-400">Vigente hasta:</span>
+                <span className="text-[#b39f8f]">Vigente hasta:</span>
                 <span className="font-semibold text-right text-emerald-300">
                   {receipt.subscription?.expiresAt
                     ? new Date(
@@ -256,10 +258,14 @@ function PaymentReturnContent({ tokenWs, tbkToken, planHint }) {
             </div>
             <div className="flex justify-center gap-3 pt-2">
               <a
-                href="/marketplace"
-                className="px-5 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs transition-all"
+                href={isAiPlan ? '/calculadora?checkout=ai_pro' : '/marketplace'}
+                className={`px-5 py-3 rounded-xl font-bold text-xs transition-all ${
+                  isAiPlan
+                    ? 'bg-[#f0a262] hover:bg-[#ffb87a] text-[#171310]'
+                    : 'bg-emerald-500 hover:bg-emerald-400 text-zinc-950'
+                }`}
               >
-                Volver a intentar
+                {isAiPlan ? 'Volver a intentar en Calculadora' : 'Volver a intentar'}
               </a>
               <a
                 href="/profile/settings?tab=subscriptions"
@@ -287,18 +293,37 @@ function PaymentReturnContent({ tokenWs, tbkToken, planHint }) {
               </p>
             </div>
             <div className="flex justify-center gap-3 pt-2">
-              <a
-                href="/marketplace"
-                className="px-5 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs transition-all"
-              >
-                Volver al Marketplace
-              </a>
-              <a
-                href="/calculadora"
-                className="px-5 py-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-xs transition-all"
-              >
-                Ir a la Calculadora IA
-              </a>
+              {isAiPlan ? (
+                <>
+                  <a
+                    href="/calculadora?checkout=ai_pro"
+                    className="px-5 py-3 rounded-xl bg-[#f0a262] hover:bg-[#ffb87a] text-[#171310] font-bold text-xs transition-all"
+                  >
+                    Volver a intentar en Calculadora
+                  </a>
+                  <a
+                    href="/calculadora"
+                    className="px-5 py-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-xs transition-all"
+                  >
+                    Ir a la Calculadora
+                  </a>
+                </>
+              ) : (
+                <>
+                  <a
+                    href="/marketplace"
+                    className="px-5 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs transition-all"
+                  >
+                    Volver al Marketplace
+                  </a>
+                  <a
+                    href="/calculadora"
+                    className="px-5 py-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-xs transition-all"
+                  >
+                    Ir a la Calculadora IA
+                  </a>
+                </>
+              )}
             </div>
           </div>
         )}

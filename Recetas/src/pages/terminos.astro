@@ -1,249 +1,143 @@
 ---
-import "@/styles/global.css";
-import Footer from "@/shared/layout/Footer";
-import Navbar from "@/shared/layout/Navbar";
-import NavbarFallback from "@/shared/layout/NavbarFallback.astro";
-import BaseHead from "@/shared/layout/BaseHead.astro";
+import LegalDocumentLayout from "@/shared/layout/LegalDocumentLayout.astro";
+
+const sections = [
+  { id: "aceptacion", label: "1. Alcance y aceptación" },
+  { id: "servicios", label: "2. Uso de la plataforma" },
+  { id: "cuentas", label: "3. Cuentas y comunidad" },
+  { id: "suscripciones-pagos", label: "4. Planes y pagos (Webpay Plus)" },
+  { id: "nutricional", label: "5. Aviso nutricional e IA" },
+  { id: "marketplace-mapas", label: "6. Marketplace y mapas" },
+  { id: "propiedad-modificaciones", label: "7. Propiedad y cambios" },
+];
 ---
 
-<!doctype html>
-<html lang="es" class="scroll-smooth">
-  <head>
-    <BaseHead 
-      title="Términos de Uso – ChileBite" 
-      description="Términos y condiciones de uso de la plataforma gastronómica ChileBite. Conoce las normas de nuestra comunidad y el uso de nuestros servicios."
-    />
-    <style>
-      .toc-link.active {
-        color: #7c5838;
-        border-left-color: #7c5838;
-        font-weight: 700;
-        background-color: rgba(176, 137, 104, 0.08);
-      }
-      html.dark .toc-link.active {
-        color: #dfb895;
-        border-left-color: #dfb895;
-      }
-    </style>
-  </head>
+<LegalDocumentLayout
+  title="Términos de Uso"
+  metaTitle="Términos de Uso – ChileBite"
+  description="Condiciones oficiales de uso de ChileBite, reglas de comunidad, planes Suscripción Chef IA y Local Marketplace mediante Transbank Webpay Plus, y alcance nutricional."
+  lead="Estas condiciones regulan el acceso y uso de ChileBite, sus herramientas nutricionales, el asistente Chef IA y el directorio de locales del Marketplace."
+  activeDoc="terminos"
+  sections={sections}
+>
+  <section id="aceptacion">
+    <h2>1. Alcance y aceptación del acuerdo</h2>
+    <p>
+      Al acceder, registrarte o utilizar el sitio web y herramientas de <strong>ChileBite</strong>, aceptas quedar sujeto a estos Términos de Uso, a nuestra <a href="/privacidad">Política de Privacidad</a> y a la legislación vigente en la República de Chile. Si no estás de acuerdo con alguna de estas condiciones, te pedimos abstenerte de utilizar la plataforma.
+    </p>
+  </section>
 
-  <body class="transition-colors duration-300 min-h-screen flex flex-col antialiased">
-    <Navbar client:only="react">
-      <div slot="fallback">
-        <NavbarFallback />
+  <section id="servicios">
+    <h2>2. Uso de la plataforma y reglas técnicas</h2>
+    <p>
+      ChileBite te concede una licencia personal, limitada y no transferible para explorar recetas, utilizar la Calculadora de Macros, consultar al asistente culinario Chef IA y descubrir locales o ferias libres en el Marketplace.
+    </p>
+    <p>Al utilizar el servicio te comprometes a no realizar las siguientes acciones:</p>
+    <ul>
+      <li>
+        Extraer, copiar masivamente o automatizar la recolección de recetas, datos nutricionales o registros del Marketplace (<em>scraping</em>) con fines comerciales sin autorización previa por escrito.
+      </li>
+      <li>
+        Intentar eludir límites de cuota mensual, controles de autenticación, firmas criptográficas o realizar acciones que afecten la estabilidad de los servidores de ChileBite y Supabase.
+      </li>
+      <li>
+        Publicar contenido ilícito, engañoso, difamatorio o que infrinja derechos de propiedad intelectual de terceros.
+      </li>
+    </ul>
+  </section>
+
+  <section id="cuentas">
+    <h2>3. Cuentas de usuario y contenido de la comunidad</h2>
+    <p>
+      Algunas funciones —como guardar colecciones de recetas, contratar planes o publicar tu local— requieren crear una cuenta. Eres responsable de resguardar la confidencialidad de tus credenciales y de toda actividad realizada desde tu sesión.
+    </p>
+    <p>
+      Al compartir recetas, valoraciones o comentarios en ChileBite, otorgas una licencia no exclusiva para mostrar dicho contenido dentro de la plataforma con el fin de enriquecer la comunidad. Nos reservamos el derecho de moderar o suspender cuentas que incumplan estas normas de convivencia.
+    </p>
+  </section>
+
+  <section id="suscripciones-pagos">
+    <h2>4. Planes de pago, Suscripción Chef IA y Local Marketplace</h2>
+    <p>
+      ChileBite ofrece acceso gratuito a sus herramientas principales y dos planes opcionales prepagados por períodos de <strong>30 días corridos</strong> en pesos chilenos (CLP), procesados exclusivamente a través de <strong>Transbank Webpay Plus</strong>:
+    </p>
+
+    <div class="my-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div class="rounded-2xl border border-border-subtle bg-surface-card p-5 space-y-2">
+        <p class="text-base font-bold text-text-main">Suscripción Chef IA</p>
+        <p class="text-sm font-bold text-brand-primary dark:text-[#f0a262] tabular-nums">
+          $1.000 CLP / 30 días
+        </p>
+        <p class="text-xs sm:text-sm text-text-muted leading-relaxed">
+          Amplía el límite del asistente culinario de <strong>10 consultas mensuales gratuitas</strong> a <strong>150 consultas mensuales</strong> y elimina los anuncios publicitarios dentro de la Calculadora de Macros durante su vigencia.
+        </p>
       </div>
-    </Navbar>
 
-    <main class="flex-grow pt-32 pb-24 px-4 sm:px-6 lg:px-8 relative z-10">
-      <div class="max-w-[1440px] mx-auto w-full">
-        
-        <!-- Encabezado Hero Premium -->
-        <div class="text-center max-w-3xl mx-auto mb-16">
-          <div class="inline-block mb-3 px-4 py-1.5 rounded-full bg-[#b08968]/10 dark:bg-[#b08968]/20 border border-[#b08968]/30 text-[#7c5838] dark:text-orange-200 text-xs font-bold tracking-widest uppercase">
-            Acuerdo & Condiciones
-          </div>
-          <h1 class="text-4xl sm:text-5xl lg:text-6xl font-black text-slate-900 dark:text-white tracking-tight mb-6">
-            Términos de Uso
-          </h1>
-          <p class="text-lg text-gray-600 dark:text-gray-400 font-medium">
-            Última actualización: 12 de noviembre de 2026 • ChileBite
-          </p>
-        </div>
-
-        <!-- Contenido principal: Dos Columnas -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
-          
-          <!-- Columna Izquierda: Tabla de Contenidos (Sticky en Desktop) -->
-          <aside class="lg:col-span-3 sticky top-28 hidden lg:block">
-            <div class="bg-white/40 dark:bg-zinc-950/40 backdrop-blur-md border border-gray-200/80 dark:border-zinc-800 rounded-3xl p-6 shadow-sm">
-              <h3 class="text-sm font-bold uppercase tracking-wider text-[#7c5838] dark:text-[#dfb895] mb-4 pl-3">
-                Contenido del Documento
-              </h3>
-              <nav class="space-y-1">
-                <a href="#aceptacion" class="toc-link block py-3 px-4 text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-slate-900 dark:hover:text-white border-l-2 border-transparent transition-all rounded-r-xl">
-                  1. Aceptación de Términos
-                </a>
-                <a href="#uso" class="toc-link block py-3 px-4 text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-slate-900 dark:hover:text-white border-l-2 border-transparent transition-all rounded-r-xl">
-                  2. Uso del Servicio
-                </a>
-                <a href="#comunidad" class="toc-link block py-3 px-4 text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-slate-900 dark:hover:text-white border-l-2 border-transparent transition-all rounded-r-xl">
-                  3. Cuentas & Comunidad
-                </a>
-                <a href="#nutricional" class="toc-link block py-3 px-4 text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-slate-900 dark:hover:text-white border-l-2 border-transparent transition-all rounded-r-xl">
-                  4. Exclusión Nutricional
-                </a>
-                <a href="#marketplace-mapas" class="toc-link block py-3 px-4 text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-slate-900 dark:hover:text-white border-l-2 border-transparent transition-all rounded-r-xl">
-                  5. Marketplace y Mapas
-                </a>
-                <a href="#modificaciones" class="toc-link block py-3 px-4 text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-slate-900 dark:hover:text-white border-l-2 border-transparent transition-all rounded-r-xl">
-                  6. Modificaciones
-                </a>
-              </nav>
-            </div>
-          </aside>
-
-          <!-- Columna Derecha: Contenido de Texto -->
-          <div class="lg:col-span-9 space-y-12">
-            
-            <!-- Tarjeta de Introducción -->
-            <div class="bg-white/40 dark:bg-zinc-950/20 border border-gray-200 dark:border-zinc-800 rounded-3xl p-6 sm:p-8">
-              <p class="text-lg text-slate-700 dark:text-zinc-300 leading-relaxed font-serif">
-                Bienvenido a ChileBite. Al acceder o utilizar nuestro sitio web, herramientas y aplicaciones asociadas, usted acepta regirse por este acuerdo de Términos de Uso. Le solicitamos leerlos con detenimiento antes de navegar.
-              </p>
-            </div>
-
-            <!-- Secciones -->
-            <div class="space-y-12">
-              
-              <!-- Sección 1 -->
-              <section id="aceptacion" class="scroll-mt-28 space-y-4">
-                <div class="flex items-center gap-3">
-                  <h2 class="text-2xl font-black text-slate-900 dark:text-white">
-                    1. Aceptación de los Términos
-                  </h2>
-                </div>
-                <div class="pl-0 text-gray-600 dark:text-zinc-400 space-y-4 text-lg leading-relaxed text-justify">
-                  <p>
-                    Al utilizar los servicios de ChileBite, usted acepta estar sujeto a estos términos en su totalidad, así como a las leyes y regulaciones aplicables en el territorio chileno. Si no está de acuerdo con alguna de las condiciones estipuladas, debe abstenerse inmediatamente de utilizar la plataforma.
-                  </p>
-                </div>
-              </section>
-
-              <!-- Sección 2 -->
-              <section id="uso" class="scroll-mt-28 space-y-4">
-                <div class="flex items-center gap-3">
-                  <h2 class="text-2xl font-black text-slate-900 dark:text-white">
-                    2. Uso del Servicio
-                  </h2>
-                </div>
-                <div class="pl-0 text-gray-600 dark:text-zinc-400 space-y-4 text-lg leading-relaxed text-justify">
-                  <p>
-                    ChileBite otorga una licencia limitada, personal y no transferible para navegar por nuestro catálogo de recetas, utilizar la calculadora nutricional y consultar los perfiles y ubicaciones de los locales gastronómicos asociados. Queda estrictamente prohibido:
-                  </p>
-                  <ul class="list-disc pl-6 space-y-3">
-                    <li>
-                      <span>Extraer o recopilar de manera automatizada (scraping) datos de recetas o locales del sitio web con fines comerciales sin autorización expresa.</span>
-                    </li>
-                    <li>
-                      <span>Realizar cualquier actividad que comprometa el rendimiento de los servidores o los servicios de Supabase.</span>
-                    </li>
-                  </ul>
-                </div>
-              </section>
-
-              <!-- Sección 3 -->
-              <section id="comunidad" class="scroll-mt-28 space-y-4">
-                <div class="flex items-center gap-3">
-                  <h2 class="text-2xl font-black text-slate-900 dark:text-white">
-                    3. Cuentas de Usuario y Contenido de la Comunidad
-                  </h2>
-                </div>
-                <div class="pl-0 text-gray-600 dark:text-zinc-400 space-y-4 text-lg leading-relaxed text-justify">
-                  <p>
-                    Para acceder a características especiales como guardar colecciones o realizar valoraciones, usted debe registrarse. Usted se hace responsable de mantener en secreto la contraseña asociada a su cuenta.
-                  </p>
-                  <p>
-                    Al publicar comentarios, calificaciones o sugerencias en nuestra comunidad, nos otorga un derecho no exclusivo e indefinido para reproducir y mostrar dicho contenido con el fin de promover la interacción en ChileBite. Cualquier conducta difamatoria, ofensiva o ilegal será sancionada con la suspensión definitiva del perfil.
-                  </p>
-                </div>
-              </section>
-
-              <!-- Sección 4 -->
-              <section id="nutricional" class="scroll-mt-28 space-y-4">
-                <div class="flex items-center gap-3">
-                  <h2 class="text-2xl font-black text-slate-900 dark:text-white">
-                    4. Exclusión de Responsabilidad Nutricional
-                  </h2>
-                </div>
-                <div class="pl-0 text-gray-600 dark:text-zinc-400 space-y-4 text-lg leading-relaxed text-justify">
-                  <p>
-                    Los cálculos y proporciones mostrados en nuestra Calculadora de Macros e interacciones del Chef IA Copilot se generan mediante estimaciones y datos genéricos del departamento de agricultura (USDA).
-                  </p>
-                  <div class="bg-amber-500/10 border border-amber-500/20 rounded-2xl p-6 text-amber-800 dark:text-amber-200">
-                    <p class="font-bold mb-2 text-base">
-                      Exención de Responsabilidad:
-                    </p>
-                    <p class="text-sm">
-                      Dicha información es meramente referencial y educativa. No debe sustituir tratamientos dietéticos, médicos ni la consulta con un nutricionista certificado.
-                    </p>
-                  </div>
-                </div>
-              </section>
-
-              <!-- Sección 5 -->
-              <section id="marketplace-mapas" class="scroll-mt-28 space-y-4">
-                <div class="flex items-center gap-3">
-                  <h2 class="text-2xl font-black text-slate-900 dark:text-white">
-                    5. Marketplace de Ferias, Geolocalización y Navegación de Terceros
-                  </h2>
-                </div>
-                <div class="pl-0 text-gray-600 dark:text-zinc-400 space-y-4 text-lg leading-relaxed text-justify">
-                  <p>
-                    La plataforma ChileBite pone a disposición de la comunidad un mapa interactivo y directorio de puestos de ferias libres, verdulerías y negocios de barrio:
-                  </p>
-                  <ul class="list-disc pl-6 space-y-3">
-                    <li>
-                      <span><strong>Naturaleza de la Información Exhibida:</strong> Las listas de productos, precios por kilo o unidad, horarios y ubicaciones físicas de los puestos son cargadas u obtenidas de forma referencial. En ferias libres con carácter itinerante, las posturas de los puestos pueden variar según disposiciones de las administraciones municipales o inclemencias climáticas.</span>
-                    </li>
-                    <li>
-                      <span><strong>Uso Voluntario de la Geolocalización:</strong> El cálculo de distancias y el posicionamiento en tiempo real se ejecutan mediante la API de geolocalización de su navegador bajo consentimiento expreso. Las distancias informadas son métricas geodésicas referenciales.</span>
-                    </li>
-                    <li>
-                      <span><strong>Servicios de Navegación Externa:</strong> Los enlaces y botones hacia <strong>Google Maps</strong> y <strong>Waze</strong> redirigen a servicios externos ajenos al control de ChileBite. El usuario es el único responsable de la conducción prudente, la atención vial y la verificación en terreno de las rutas sugeridas.</span>
-                    </li>
-                    <li>
-                      <span><strong>Transacciones y Pedidos Directos:</strong> Los contactos mediante enlaces a <strong>WhatsApp</strong> se celebran directamente entre el comensal y el comerciante independiente. ChileBite no cobra comisiones de intermediación ni es parte contratante en las compras efectuadas en los puestos.</span>
-                    </li>
-                  </ul>
-                </div>
-              </section>
-
-              <!-- Sección 6 -->
-              <section id="modificaciones" class="scroll-mt-28 space-y-4">
-                <div class="flex items-center gap-3">
-                  <h2 class="text-2xl font-black text-slate-900 dark:text-white">
-                    6. Modificaciones de los Términos
-                  </h2>
-                </div>
-                <div class="pl-0 text-gray-600 dark:text-zinc-400 space-y-4 text-lg leading-relaxed text-justify">
-                  <p>
-                    Nos reservamos el derecho de modificar o actualizar estos Términos de Uso en cualquier momento y sin previo aviso. Es responsabilidad del usuario consultar esta página periódicamente para informarse sobre eventuales modificaciones. El uso del sitio tras la publicación de cambios implicará la conformidad absoluta del usuario.
-                  </p>
-                </div>
-              </section>
-
-            </div>
-          </div>
-        </div>
-
+      <div class="rounded-2xl border border-border-subtle bg-surface-card p-5 space-y-2">
+        <p class="text-base font-bold text-text-main">Local Marketplace</p>
+        <p class="text-sm font-bold text-brand-primary dark:text-[#f0a262] tabular-nums">
+          $2.990 CLP / 30 días
+        </p>
+        <p class="text-xs sm:text-sm text-text-muted leading-relaxed">
+          Permite publicar y administrar un local gastronómico, verdulería o puesto de feria con insignia verificada en el directorio y mapa interactivo, incluyendo catálogo referencial y enlace directo a WhatsApp sin comisiones por venta.
+        </p>
       </div>
-    </main>
+    </div>
 
-    <Footer client:visible />
+    <h3>Condiciones de pago y vigencia</h3>
+    <ul>
+      <li>
+        <strong>Pago prepagado sin renovación automática oculta:</strong> Cada pago acredita 30 días corridos desde la confirmación de Webpay Plus. Al finalizar el período, no realizamos cargos automáticos; podrás renovar voluntariamente cuando lo desees.
+      </li>
+      <li>
+        <strong>Seguridad transaccional:</strong> El cobro se efectúa en el portal oficial de Transbank Webpay Plus. ChileBite no almacena datos de tarjetas ni códigos CVV.
+      </li>
+      <li>
+        <strong>Soporte ante incidencias:</strong> Si una transacción aprobada no se refleja inmediatamente en tu cuenta o necesitas asistencia con tu comprobante, escríbenos a <a href="mailto:contacto@chilebite.cl">contacto@chilebite.cl</a> indicando tu número de orden de compra.
+      </li>
+    </ul>
+  </section>
 
-    <script is:inline>
-      // Lógica simple para marcar el índice activo al hacer scroll
-      document.addEventListener("DOMContentLoaded", () => {
-        const sections = document.querySelectorAll("section");
-        const navLinks = document.querySelectorAll(".toc-link");
+  <section id="nutricional">
+    <h2>5. Aviso nutricional y uso de Inteligencia Artificial</h2>
+    <p>
+      Los valores de calorías, proteínas, carbohidratos y grasas mostrados en la Calculadora de Macros, así como las sugerencias generadas por el asistente <strong>Chef IA</strong>, se basan en tablas nutricionales referenciales (incluyendo datos USDA y equivalencias culinarias aproximadas) y modelos generativos de lenguaje.
+    </p>
+    <div class="my-5 rounded-2xl border border-border-subtle bg-surface-card p-5 space-y-2">
+      <p class="text-sm font-bold text-text-main">
+        Carácter exclusivamente informativo y culinario
+      </p>
+      <p class="text-sm text-text-muted">
+        La información nutricional y las respuestas de Chef IA no constituyen asesoría médica, diagnóstico clínico ni prescripción dietética. Ante condiciones de salud, alergias alimentarias o planes nutricionales específicos, consulta siempre con un nutricionista o profesional de la salud certificado.
+      </p>
+    </div>
+  </section>
 
-        window.addEventListener("scroll", () => {
-          let current = "";
-          sections.forEach((section) => {
-            const sectionTop = section.offsetTop;
-            if (window.scrollY >= sectionTop - 150) {
-              current = section.getAttribute("id");
-            }
-          });
+  <section id="marketplace-mapas">
+    <h2>6. Directorio de Locales, Ferias Libres y navegación externa</h2>
+    <p>
+      El Marketplace y el mapa interactivo de ChileBite actúan como vitrina comunitaria para conectar a usuarios con ferias libres, verdulerías y negocios locales:
+    </p>
+    <ul>
+      <li>
+        <strong>Información referencial:</strong> Precios, disponibilidad de productos, horarios y ubicaciones de puestos itinerantes pueden cambiar según cada comerciante o disposiciones municipales.
+      </li>
+      <li>
+        <strong>Rutas y navegación externa:</strong> Los enlaces hacia <strong>Google Maps</strong> y <strong>Waze</strong> abren servicios de terceros fuera del control de ChileBite. El usuario es responsable de verificar las rutas y condiciones viales en terreno.
+      </li>
+      <li>
+        <strong>Relación directa con comercios:</strong> Las consultas o pedidos iniciados mediante <strong>WhatsApp</strong> se acuerdan directamente entre el comprador y el comerciante. ChileBite no cobra comisiones de intermediación ni es parte de la compraventa.
+      </li>
+    </ul>
+  </section>
 
-          navLinks.forEach((link) => {
-            link.classList.remove("active");
-            if (link.getAttribute("href") === `#${current}`) {
-              link.classList.add("active");
-            }
-          });
-        });
-      });
-    </script>
-  </body>
-</html>
+  <section id="propiedad-modificaciones">
+    <h2>7. Propiedad intelectual, modificaciones y contacto</h2>
+    <p>
+      La marca ChileBite, su diseño visual, código fuente y contenidos propios se encuentran protegidos por las normas de propiedad intelectual aplicables.
+    </p>
+    <p>
+      Podemos actualizar estos Términos de Uso para reflejar mejoras del servicio o cambios regulatorios, indicando siempre la fecha de última actualización en la parte superior del documento. Para consultas legales o de soporte, contáctanos en <a href="mailto:contacto@chilebite.cl">contacto@chilebite.cl</a>.
+    </p>
+  </section>
+</LegalDocumentLayout>

@@ -4,6 +4,17 @@ import { supabase } from '@/lib/supabaseClient';
 import { useAuth, AuthProvider } from '@/features/auth/context/AuthContext';
 import { Toast, toast, Alert } from "@heroui/react";
 
+function getSafeRedirectUrl() {
+  if (typeof window === 'undefined') return '/';
+  try {
+    const raw = new URLSearchParams(window.location.search).get('redirect') || '';
+    if (raw.startsWith('/') && !raw.startsWith('//')) return raw;
+  } catch {
+    // ignore
+  }
+  return '/';
+}
+
 function LoginContent({ initialMode = 'register' }) {
   const { loginWithGoogle, loginWithEmail, verifyMfaCode } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
@@ -86,7 +97,7 @@ function LoginContent({ initialMode = 'register' }) {
           const { error } = await verifyMfaCode(mfaChallenge.factorId, mfaCode);
           if (error) throw error;
           toast.success("¡Sesión verificada! Bienvenido de vuelta.");
-          setTimeout(() => { window.location.href = "/"; }, 1000);
+          setTimeout(() => { window.location.href = getSafeRedirectUrl(); }, 1000);
           return;
         }
 
@@ -99,7 +110,7 @@ function LoginContent({ initialMode = 'register' }) {
           return;
         }
         toast.success("¡Sesión iniciada! Bienvenido de vuelta.");
-        setTimeout(() => { window.location.href = "/"; }, 1000);
+        setTimeout(() => { window.location.href = getSafeRedirectUrl(); }, 1000);
       } else {
         const { data, error } = await supabase.auth.signUp({
           email: formData.email,
@@ -120,7 +131,7 @@ function LoginContent({ initialMode = 'register' }) {
 
         if (data.session) {
           toast.success("¡Cuenta creada exitosamente! Bienvenido a ChileBite.");
-          setTimeout(() => { window.location.href = "/"; }, 1200);
+          setTimeout(() => { window.location.href = getSafeRedirectUrl(); }, 1200);
         } else {
           toast.success("¡Registro exitoso! Verifica tu correo para continuar.");
           setIsLogin(true);

@@ -113,9 +113,25 @@
 <script is:inline>
   (() => {
     try {
-      const raw = localStorage.getItem('chilebite_nav_hint');
-      if (!raw) return;
-      const hint = JSON.parse(raw);
+      let hint = null;
+      const m = document.cookie.match(/(?:^|;\s*)cb_nav_hint=([^;]+)/);
+      if (m) {
+        try {
+          const parsedCookie = JSON.parse(decodeURIComponent(m[1]));
+          if (parsedCookie && typeof parsedCookie === 'object') {
+            hint = {
+              avatarUrl: parsedCookie.a || parsedCookie.avatarUrl || null,
+              displayName: parsedCookie.n || parsedCookie.displayName || 'Usuario',
+            };
+          }
+        } catch {}
+      }
+      if (!hint?.avatarUrl) {
+        const raw = localStorage.getItem('chilebite_nav_hint');
+        if (raw) {
+          hint = JSON.parse(raw);
+        }
+      }
       const container = document.getElementById('cb-nav-fallback-user');
       if (!container || !hint?.avatarUrl) return;
       const url = String(hint.avatarUrl).trim();
@@ -131,7 +147,7 @@
       frame.appendChild(img);
       container.replaceChildren(frame);
     } catch {
-      // ignorar si localStorage no está disponible
+      // ignorar si almacenamiento no está disponible
     }
   })();
 </script>

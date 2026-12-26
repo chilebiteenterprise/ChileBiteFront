@@ -3,7 +3,15 @@ import {
   CHILEBITE_PLANS,
   commitWebpayTransaction,
   signSubscriptionRecord,
+  verifySubscriptionRecord,
 } from '@/lib/webpayService';
+import {
+  COOKIE_NAMES,
+  COOKIE_MAX_AGE,
+  buildSetCookieHeader,
+  computeSubTier,
+  getEffectiveConsent,
+} from '@/lib/cookies';
 
 export const prerender = false;
 
@@ -184,6 +192,25 @@ export const POST = async ({ request }) => {
       // Si la tabla opcional aún no se ha migrado en Supabase, user_metadata firmado actúa como fuente primaria
     }
 
+    const responseHeaders = { 'Content-Type': 'application/json' };
+    const consent = getEffectiveConsent(request.headers.get('cookie') || '');
+    if (consent.functional) {
+      const aiActive = verifySubscriptionRecord(user.id, updatedSubs.ai_pro || null);
+      const localeActive = verifySubscriptionRecord(user.id, updatedSubs.locale_pro || null);
+      const tier = computeSubTier({ aiActive, localeActive });
+      const isHttps = (() => {
+        try {
+          return new URL(request.url).protocol === 'https:';
+        } catch {
+          return false;
+        }
+      })();
+      responseHeaders['Set-Cookie'] = buildSetCookieHeader(COOKIE_NAMES.SUB_TIER, tier, {
+        maxAge: COOKIE_MAX_AGE.SUB_TIER,
+        secure: isHttps,
+      });
+    }
+
     return new Response(
       JSON.stringify({
         approved: true,
@@ -199,7 +226,7 @@ export const POST = async ({ request }) => {
         plan,
         subscription: subscriptionRecord,
       }),
-      { status: 200, headers: { 'Content-Type': 'application/json' } }
+      { status: 200, headers: responseHeaders }
     );
   } catch (err) {
     console.error('[Webpay Commit Error]:', err);

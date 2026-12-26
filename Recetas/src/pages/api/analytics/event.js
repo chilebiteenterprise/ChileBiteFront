@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { getServerEnv } from '@/shared/utils/geminiClient';
+import { getStoredConsent } from '@/lib/cookies';
 
 export const prerender = false;
 
@@ -92,6 +93,11 @@ export function normalizeAnalyticsBatch(body, userId = null) {
 
 export const POST = async ({ request }) => {
   try {
+    const storedConsent = getStoredConsent(request.headers.get('cookie') || '');
+    if (storedConsent && storedConsent.analytics === false) {
+      return jsonResponse({ ok: true, skipped: true, reason: 'analytics_consent_declined' }, 200);
+    }
+
     const body = await request.json().catch(() => ({}));
 
     const authHeader = request.headers.get('Authorization') || '';

@@ -8,6 +8,8 @@
  * - Respeta `prefers-reduced-motion: reduce` y navegadores sin `startViewTransition`.
  */
 
+import { setThemeCookie } from "../../lib/cookies.js";
+
 const THEME_STORAGE_KEY = "theme";
 const TRANSITION_ATTR = "data-theme-transitioning";
 const REVEAL_DURATION_MS = 500;
@@ -107,8 +109,11 @@ function applyThemeToDom(nextIsDark) {
     root.classList.remove("dark");
   }
 
+  const nextTheme = nextIsDark ? "dark" : "light";
+  setThemeCookie(nextTheme);
+
   try {
-    window.localStorage.setItem(THEME_STORAGE_KEY, nextIsDark ? "dark" : "light");
+    window.localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
   } catch {
     // Ignorar errores de almacenamiento (modo privado restringido)
   }

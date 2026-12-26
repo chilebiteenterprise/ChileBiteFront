@@ -10,8 +10,10 @@ import {
   Compass,
   Bookmark,
   UtensilsCrossed,
+  Cookie,
 } from "lucide-react";
 import CookieConsent from "@/shared/ui/CookieConsent";
+import { openCookiePreferencesModal } from "@/lib/cookies";
 
 export default function Footer() {
   const scrollToTop = () => {
@@ -194,7 +196,7 @@ export default function Footer() {
         <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
           <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-6 text-xs text-zinc-600 dark:text-zinc-400 font-medium">
             <span>© {new Date().getFullYear()} ChileBite. Todos los derechos reservados.</span>
-            <div className="flex items-center gap-4">
+            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-4 gap-y-2">
               {legalLinks.map((link) => (
                 <a
                   key={link.label}
@@ -204,6 +206,14 @@ export default function Footer() {
                   {link.label}
                 </a>
               ))}
+              <button
+                type="button"
+                onClick={openCookiePreferencesModal}
+                className="inline-flex items-center gap-1.5 hover:text-brand-primary dark:hover:text-[#f0a262] transition-colors cursor-pointer"
+              >
+                <Cookie className="w-3.5 h-3.5" />
+                <span>Preferencias de Cookies</span>
+              </button>
             </div>
           </div>
 

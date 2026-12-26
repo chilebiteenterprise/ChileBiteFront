@@ -72,8 +72,21 @@ const {
 <!-- ── Verificación de Google Search Console ── -->
 <meta name="google-site-verification" content="googlefb7a0970f8b074aa" />
 
-<!-- ── Google AdSense (Tag canónico oficial requerido por el rastreador de verificación) ── -->
+<!-- ── Google AdSense (Tag canónico oficial + respeto inmediato a preferencia de cookies) ── -->
 <meta name="google-adsense-account" content="ca-pub-8451477510853664" />
+<script is:inline>
+  (() => {
+    try {
+      const m = document.cookie.match(/(?:^|;\s*)cb_consent=([^;]+)/);
+      const val = m ? decodeURIComponent(m[1]) : "";
+      const marketingAllowed = /m1/.test(val);
+      window.adsbygoogle = window.adsbygoogle || [];
+      window.adsbygoogle.requestNonPersonalizedAds = marketingAllowed ? 0 : 1;
+    } catch {
+      // silencioso
+    }
+  })();
+</script>
 <script
   is:inline
   async
@@ -81,20 +94,38 @@ const {
   crossorigin="anonymous"
 ></script>
 
-<!-- ── FOUC (Flash of Unstyled Content) Prevention ── -->
+<!-- ── FOUC (Flash of Unstyled Content) Prevention (Cookie cb_theme + localStorage) ── -->
 <script is:inline>
-  const theme = (() => {
-    if (typeof localStorage !== "undefined" && localStorage.getItem("theme")) {
-      return localStorage.getItem("theme");
+  (() => {
+    const readThemeCookie = () => {
+      try {
+        const m = document.cookie.match(/(?:^|;\s*)cb_theme=(dark|light)(?:;|$)/);
+        return m ? m[1] : null;
+      } catch {
+        return null;
+      }
+    };
+    const cookieTheme = readThemeCookie();
+    let storedTheme = null;
+    try {
+      storedTheme = typeof localStorage !== "undefined" ? localStorage.getItem("theme") : null;
+    } catch {}
+    const theme =
+      cookieTheme ||
+      (storedTheme === "dark" || storedTheme === "light" ? storedTheme : null) ||
+      (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+
+    if (theme === "dark") {
+      document.documentElement.classList.add("dark");
+    } else {
+      document.documentElement.classList.remove("dark");
     }
-    if (window.matchMedia("(prefers-color-scheme: dark)").matches) {
-      return "dark";
+
+    if (!cookieTheme && (storedTheme === "dark" || storedTheme === "light")) {
+      try {
+        const secure = window.location.protocol === "https:" ? "; Secure" : "";
+        document.cookie = `cb_theme=${storedTheme}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
+      } catch {}
     }
-    return "light";
   })();
-  if (theme === "dark") {
-    document.documentElement.classList.add("dark");
-  } else {
-    document.documentElement.classList.remove("dark");
-  }
 </script>
