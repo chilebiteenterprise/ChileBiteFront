@@ -9,6 +9,9 @@
    5. EFECTOS DE CRISTAL / GLASSMORPHISM
    6. SCROLLBARS PERSONALIZADOS
    7. CONTENEDORES & UTILIDADES ESPECÍFICAS
+   8. MARKETPLACE & LOCALES - ESTILOS CENTRALIZADOS DE TEMA
+   9. ESTILOS BASE MAPLIBRE GL / MAPCN
+   10. VIEW TRANSITIONS - CAMBIO DE TEMA CIRCULAR SIN PARPADEO
    ============================================================================= */
 
 /* -----------------------------------------------------------------------------
@@ -471,4 +474,39 @@ html.dark .mp-chip-inactive:hover {
   .maplibregl-ctrl-attrib-button {
     @apply bg-transparent! dark:invert;
   }
+}
+
+/* -----------------------------------------------------------------------------
+   10. VIEW TRANSITIONS - CAMBIO DE TEMA CIRCULAR SIN PARPADEO
+   ----------------------------------------------------------------------------- */
+:root {
+  --cb-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --cb-ease-reveal: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* Restaura view-transition-name: root durante el cambio de tema (@heroui/styles lo fija en none por defecto para Toasts) */
+html[data-theme-transitioning] {
+  view-transition-name: root;
+}
+
+/* Suprime transiciones CSS individuales durante el cambio de tema para evitar parpadeos y colores desfasados */
+html[data-theme-transitioning],
+html[data-theme-transitioning] *,
+html[data-theme-transitioning] *::before,
+html[data-theme-transitioning] *::after {
+  transition: none !important;
+}
+
+html[data-theme-transitioning]::view-transition-old(root),
+html[data-theme-transitioning]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html[data-theme-transitioning]::view-transition-old(root) {
+  z-index: 1;
+}
+
+html[data-theme-transitioning]::view-transition-new(root) {
+  z-index: 9999;
 }

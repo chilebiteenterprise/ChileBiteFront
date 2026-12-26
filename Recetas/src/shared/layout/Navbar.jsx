@@ -1,10 +1,12 @@
 import { useState, useEffect, useRef } from "react";
+import { flushSync } from "react-dom";
 import { ChefHat, BookOpen, Store, User, Menu, X, Mail, Lock, Moon, Sun, ShieldCheck, Eye, EyeOff, BarChart3 } from "lucide-react";
 import { supabase } from '@/lib/supabaseClient';
 import { AuthProvider, useAuth } from '@/features/auth/context/AuthContext';
 import { Toast, toast, Alert } from "@heroui/react";
 import BlobatarAvatar from "@/shared/ui/BlobatarAvatar";
 import { initSessionTracking } from "@/lib/analyticsClient";
+import { getIsDarkTheme, subscribeToThemeChange, toggleThemeWithTransition } from "@/shared/utils/themeTransition";
 
 function readNavUserHint() {
   if (typeof window === "undefined") return null;
@@ -26,7 +28,7 @@ function NavbarContent() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isLoginOpen, setIsLoginOpen] = useState(false);
   const [loginError, setLoginError] = useState(null);
-  const [isDarkMode, setIsDarkMode] = useState(false);
+  const [isDarkMode, setIsDarkMode] = useState(getIsDarkTheme);
   const [isForgotPwOpen, setIsForgotPwOpen] = useState(false);
   const [isSendingReset, setIsSendingReset] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -42,30 +44,14 @@ function NavbarContent() {
   // Darkmode init
   useEffect(() => {
     initSessionTracking();
-    const isDark = document.documentElement.classList.contains("dark");
-    setIsDarkMode(isDark);
-
-    const observer = new MutationObserver(() => {
-      setIsDarkMode(document.documentElement.classList.contains("dark"));
-    });
-
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["class"]
-    });
-
-    return () => observer.disconnect();
+    return subscribeToThemeChange(setIsDarkMode);
   }, []);
 
-  const toggleDarkMode = () => {
-    const newMode = !document.documentElement.classList.contains("dark");
-    if (newMode) {
-      document.documentElement.classList.add("dark");
-      localStorage.setItem("theme", "dark");
-    } else {
-      document.documentElement.classList.remove("dark");
-      localStorage.setItem("theme", "light");
-    }
+  const toggleDarkMode = (event) => {
+    toggleThemeWithTransition(event, {
+      flush: flushSync,
+      onThemeChange: setIsDarkMode,
+    });
   };
 
   // Lock body scroll when mobile menu is open
@@ -334,8 +320,13 @@ function NavbarContent() {
                 {/* Opciones Generales (Dark Mode) */}
                 <div className="flex justify-between items-center mb-4 pb-4 border-b border-zinc-100 dark:border-zinc-800">
                   <span className="text-xs font-bold text-zinc-400 dark:text-zinc-500 uppercase tracking-wider">Apariencia</span>
-                  <button onClick={toggleDarkMode} aria-label="Alternar modo oscuro" className="flex items-center justify-center p-2 rounded-full bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors text-zinc-700 dark:text-zinc-300">
-                    {isDarkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+                  <button
+                    type="button"
+                    onClick={toggleDarkMode}
+                    aria-label="Alternar modo oscuro"
+                    className="flex items-center justify-center p-2 rounded-full bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 cursor-pointer active:scale-95 transition-[transform,background-color,color] duration-150 ease-[var(--cb-ease-out)]"
+                  >
+                    {isDarkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4" />}
                   </button>
                 </div>
 
@@ -541,8 +532,13 @@ function NavbarContent() {
             <div className="px-4 space-y-3">
               <div className="flex justify-between items-center mb-4 px-4 pb-4 border-b border-divider">
                 <span className="text-sm font-bold text-default-500 uppercase tracking-wider">Modo Oscuro</span>
-                <button onClick={toggleDarkMode} aria-label="Alternar modo oscuro" className="p-2 rounded-full bg-default text-default-600 hover:bg-default-hover">
-                  {isDarkMode ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+                <button
+                  type="button"
+                  onClick={toggleDarkMode}
+                  aria-label="Alternar modo oscuro"
+                  className="min-w-11 min-h-11 flex items-center justify-center p-2.5 rounded-full bg-default text-default-600 hover:bg-default-hover cursor-pointer active:scale-95 transition-[transform,background-color,color] duration-150 ease-[var(--cb-ease-out)]"
+                >
+                  {isDarkMode ? <Sun className="w-5 h-5 text-amber-400" /> : <Moon className="w-5 h-5" />}
                 </button>
               </div>
 

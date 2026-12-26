@@ -1,22 +1,30 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import { flushSync } from "react-dom";
 import { Moon, Sun } from "lucide-react";
 import { Section, Row } from "./SettingsShared";
+import {
+  getIsDarkTheme,
+  subscribeToThemeChange,
+  toggleThemeWithTransition,
+} from "@/shared/utils/themeTransition";
 
 export function AppearanceSection() {
   const [isDarkMode, setIsDarkMode] = useState(() => {
+    if (typeof document !== "undefined") {
+      return getIsDarkTheme();
+    }
     return typeof window !== "undefined" && window.localStorage.getItem("theme") === "dark";
   });
 
-  const toggleDarkMode = () => {
-    const newMode = !isDarkMode;
-    setIsDarkMode(newMode);
-    if (newMode) {
-      document.documentElement.classList.add("dark");
-      localStorage.setItem("theme", "dark");
-    } else {
-      document.documentElement.classList.remove("dark");
-      localStorage.setItem("theme", "light");
-    }
+  useEffect(() => {
+    return subscribeToThemeChange(setIsDarkMode);
+  }, []);
+
+  const toggleDarkMode = (event) => {
+    toggleThemeWithTransition(event, {
+      flush: flushSync,
+      onThemeChange: setIsDarkMode,
+    });
   };
 
   return (
@@ -29,12 +37,15 @@ export function AppearanceSection() {
           </div>
           <button
             type="button"
+            role="switch"
+            aria-checked={isDarkMode}
+            aria-label="Alternar modo oscuro"
             onClick={toggleDarkMode}
-            className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary dark:focus-visible:ring-[#f0a262] ${
+            className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent active:scale-95 transition-[transform,background-color] duration-150 ease-[var(--cb-ease-out)] focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary dark:focus-visible:ring-[#f0a262] ${
               isDarkMode ? 'bg-brand-primary dark:bg-[#f0a262]' : 'bg-zinc-300 dark:bg-zinc-700'
             }`}
           >
-            <span className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white dark:bg-zinc-900 shadow ring-0 transition duration-200 ease-in-out ${isDarkMode ? 'translate-x-5' : 'translate-x-0'}`} />
+            <span className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white dark:bg-zinc-900 shadow ring-0 transition-transform duration-150 ease-[var(--cb-ease-out)] ${isDarkMode ? 'translate-x-5' : 'translate-x-0'}`} />
           </button>
         </div>
       </Row>
